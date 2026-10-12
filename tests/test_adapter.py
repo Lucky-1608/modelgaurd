@@ -106,3 +106,30 @@ def test_env_example_file_exists_and_safe():
     assert "OPENAI_API_KEY=" in content
     assert "your-api-key-here" in content
     assert "sk-" not in content  # no real secret prefix
+
+
+def test_base_url_normalization_ollama():
+    """Verify base_url normalization auto-fixes common Ollama endpoint formats."""
+    adapter_cloud = OpenAIAdapter(api_key="key", base_url="https://api.ollama.com/v1")
+    assert adapter_cloud.base_url == "https://ollama.com/v1"
+
+    adapter_local = OpenAIAdapter(api_key="key", base_url="http://localhost:11434")
+    assert adapter_local.base_url == "http://localhost:11434/v1"
+
+
+def test_openai_405_method_not_allowed_mapping():
+    """Verify 405 Method Not Allowed error maps to helpful non-retryable ProviderError."""
+    adapter = OpenAIAdapter(api_key="test-key", base_url="https://api.ollama.com/v1")
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.side_effect = openai.APIStatusError(
+        message="Method Not Allowed",
+        response=MagicMock(status_code=405),
+        body={"error": {"message": "Method Not Allowed"}},
+    )
+    adapter._client = mock_client
+
+    with pytest.raises(ProviderError) as exc:
+        adapter.generate("Hello")
+    assert "405 Method Not Allowed" in str(exc.value)
+    assert exc.value.is_retryable is False
+    assert exc.value.status_code == 405

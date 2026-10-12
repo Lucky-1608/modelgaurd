@@ -313,7 +313,7 @@ PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
         "help": "Local Ollama on localhost:11434 (no API key required).",
     },
     "Ollama Cloud / Remote": {
-        "base_url": "https://api.ollama.com/v1",
+        "base_url": "https://ollama.com/v1",
         "models": [
             "gemma2",
             "llama3.3",

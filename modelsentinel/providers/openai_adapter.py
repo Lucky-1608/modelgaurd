@@ -64,7 +64,8 @@ class OpenAIAdapter:
             )
 
         self._api_key = api_key or os.getenv("OPENAI_API_KEY")
-        self.base_url = base_url or os.getenv("OPENAI_BASE_URL")
+        raw_url = base_url or os.getenv("OPENAI_BASE_URL")
+        self.base_url = self._normalize_base_url(raw_url)
         self.model = (
             model
             or os.getenv("MODELSENTINEL_DEFAULT_MODEL")
@@ -87,6 +88,26 @@ class OpenAIAdapter:
             client_kwargs["base_url"] = self.base_url
 
         self._client = OpenAI(**client_kwargs) if ("api_key" in client_kwargs or self.base_url) else None
+
+    @staticmethod
+    def _normalize_base_url(url: Optional[str]) -> Optional[str]:
+        """Normalize base URL for common provider endpoints and compatibility."""
+        if not url:
+            return None
+        clean_url = url.strip()
+        if not clean_url:
+            return None
+
+        # Auto-correct common Ollama Cloud URL misconfiguration
+        norm = clean_url.rstrip("/").lower()
+        if norm in ("https://api.ollama.com", "https://api.ollama.com/v1", "http://api.ollama.com/v1"):
+            return "https://ollama.com/v1"
+
+        # Auto-append /v1 for Ollama port 11434 if omitted
+        if "11434" in clean_url and not norm.endswith("/v1"):
+            return f"{clean_url.rstrip('/')}/v1"
+
+        return clean_url
 
     @property
     def is_configured(self) -> bool:
@@ -155,6 +176,29 @@ class OpenAIAdapter:
                 is_retryable=False,
                 status_code=400,
             ) from err
+        except openai.APIStatusError as err:
+            status = getattr(err, "status_code", None)
+            if status == 405:
+                help_msg = (
+                    f"HTTP 405 Method Not Allowed at '{self.base_url}'. "
+                    "The endpoint did not accept POST requests on '/chat/completions'. "
+                    "If using Ollama Cloud, ensure base URL is 'https://ollama.com/v1' (not 'api.ollama.com'). "
+                    "If using local Ollama, ensure base URL ends with '/v1' (e.g. 'http://localhost:11434/v1')."
+                )
+                raise ProviderError(help_msg, is_retryable=False, status_code=405) from err
+            elif status == 404:
+                help_msg = (
+                    f"HTTP 404 Not Found at '{self.base_url}'. "
+                    "The endpoint path was not found. Ensure the base URL includes '/v1' or matches the provider's OpenAI-compatible path."
+                )
+                raise ProviderError(help_msg, is_retryable=False, status_code=404) from err
+            else:
+                is_retryable = status in (429, 500, 502, 503, 504)
+                raise ProviderError(
+                    f"Provider API error ({status}): {err.message}",
+                    is_retryable=is_retryable,
+                    status_code=status,
+                ) from err
         except Exception as err:
             raise ProviderError(
                 f"Unexpected provider error: {str(err)}",

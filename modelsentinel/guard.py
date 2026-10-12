@@ -175,6 +175,8 @@ def guarded_generate(
         except Exception as gen_err:
             attempt_duration = time.perf_counter() - attempt_start
             total_duration = time.perf_counter() - start_total_time
+            is_retryable = getattr(gen_err, "is_retryable", True)
+
             diag = ValidationDiagnostic(
                 path="",
                 message=f"Generator invocation failed: {str(gen_err)}",
@@ -192,8 +194,9 @@ def guarded_generate(
             )
             history.append(record)
 
-            # If it's an infrastructure/provider failure, do not silently spin if budget exhausted
-            if attempt_num >= max_total_attempts:
+            # If error is non-retryable (e.g. 400 Bad Request, 405 Method Not Allowed)
+            # or retry budget is exhausted, fail immediately rather than uselessly spinning retries
+            if not is_retryable or attempt_num >= max_total_attempts:
                 return GuardResult(
                     success=False,
                     data=None,
