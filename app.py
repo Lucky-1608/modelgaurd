@@ -174,6 +174,176 @@ st.markdown(
 )
 
 
+# ==============================================================================
+# Model Providers & Presets Catalog
+# ==============================================================================
+PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
+    "OpenAI": {
+        "base_url": "https://api.openai.com/v1",
+        "models": [
+            "gpt-4o-mini",
+            "gpt-4o",
+            "gpt-4-turbo",
+            "gpt-3.5-turbo",
+            "o1-mini",
+            "o3-mini",
+        ],
+        "default_model": "gpt-4o-mini",
+        "env_vars": ["OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Standard OpenAI API endpoint.",
+    },
+    "Google Gemini / Gemma": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "models": [
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+            "gemini-1.5-pro",
+            "gemma-2-9b-it",
+            "gemma-2-27b-it",
+        ],
+        "default_model": "gemini-2.0-flash",
+        "env_vars": ["GEMINI_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Google AI Studio API OpenAI-compatibility endpoint.",
+    },
+    "Groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "models": [
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+            "mixtral-8x7b-32768",
+            "gemma2-9b-it",
+        ],
+        "default_model": "llama-3.3-70b-versatile",
+        "env_vars": ["GROQ_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Ultra-fast low-latency LPU inference.",
+    },
+    "DeepSeek": {
+        "base_url": "https://api.deepseek.com/v1",
+        "models": [
+            "deepseek-chat",
+            "deepseek-reasoner",
+        ],
+        "default_model": "deepseek-chat",
+        "env_vars": ["DEEPSEEK_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "DeepSeek V3 chat & R1 reasoning endpoints.",
+    },
+    "Mistral AI": {
+        "base_url": "https://api.mistral.ai/v1",
+        "models": [
+            "mistral-small-latest",
+            "mistral-large-latest",
+            "codestral-latest",
+            "open-mistral-nemo",
+        ],
+        "default_model": "mistral-small-latest",
+        "env_vars": ["MISTRAL_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Mistral AI official platform models.",
+    },
+    "Together AI": {
+        "base_url": "https://api.together.xyz/v1",
+        "models": [
+            "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+            "mistralai/Mixtral-8x7B-Instruct-v0.1",
+            "google/gemma-2-27b-it",
+        ],
+        "default_model": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "env_vars": ["TOGETHER_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Together AI cloud inference for open models.",
+    },
+    "OpenRouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "models": [
+            "openai/gpt-4o-mini",
+            "anthropic/claude-3.5-sonnet",
+            "google/gemini-flash-1.5",
+            "meta-llama/llama-3.3-70b-instruct",
+            "deepseek/deepseek-r1",
+        ],
+        "default_model": "openai/gpt-4o-mini",
+        "env_vars": ["OPENROUTER_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Unified gateway across 200+ models from any provider.",
+    },
+    "Perplexity": {
+        "base_url": "https://api.perplexity.ai",
+        "models": [
+            "sonar",
+            "sonar-pro",
+            "sonar-reasoning",
+        ],
+        "default_model": "sonar",
+        "env_vars": ["PERPLEXITY_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Search-grounded online language models.",
+    },
+    "Cohere": {
+        "base_url": "https://api.cohere.com/v2",
+        "models": [
+            "command-r-plus-08-2024",
+            "command-r-08-2024",
+            "command-light",
+        ],
+        "default_model": "command-r-08-2024",
+        "env_vars": ["COHERE_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Cohere Command-R enterprise models.",
+    },
+    "Local Ollama": {
+        "base_url": "http://localhost:11434/v1",
+        "models": [
+            "gemma2",
+            "llama3.2",
+            "llama3.1",
+            "mistral",
+            "qwen2.5",
+            "phi3",
+            "deepseek-r1",
+        ],
+        "default_model": "gemma2",
+        "env_vars": [],
+        "requires_key": False,
+        "help": "Local Ollama on localhost:11434 (no API key required).",
+    },
+    "Local LM Studio": {
+        "base_url": "http://localhost:1234/v1",
+        "models": [
+            "local-model",
+        ],
+        "default_model": "local-model",
+        "env_vars": [],
+        "requires_key": False,
+        "help": "Local LM Studio server on localhost:1234 (no API key required).",
+    },
+    "Local vLLM": {
+        "base_url": "http://localhost:8000/v1",
+        "models": [
+            "local-model",
+        ],
+        "default_model": "local-model",
+        "env_vars": [],
+        "requires_key": False,
+        "help": "High-throughput vLLM instance on localhost:8000 (no API key required).",
+    },
+    "Custom / Self-Hosted": {
+        "base_url": "https://api.openai.com/v1",
+        "models": [
+            "Custom Model...",
+        ],
+        "default_model": "Custom Model...",
+        "env_vars": ["OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Any custom OpenAI-compatible API endpoint.",
+    },
+}
+
+
 def render_sidebar():
     """Render sidebar configuration controls."""
     st.sidebar.title("🛡️ ModelSentinel")
@@ -183,7 +353,7 @@ def render_sidebar():
     st.sidebar.subheader("Generator Mode")
     mode = st.sidebar.radio(
         "Execution Provider",
-        options=["Mock Deterministic (No API Key Required)", "Hosted Provider (OpenAI Compatible)"],
+        options=["Mock Deterministic (No API Key Required)", "Hosted / Local Provider (Live LLM)"],
         index=0,
     )
 
@@ -192,56 +362,83 @@ def render_sidebar():
     if mode == "Mock Deterministic (No API Key Required)":
         st.sidebar.info("💡 Running offline with deterministic mock outputs for reproducible zero-cost testing.")
         provider_info["is_live"] = False
+        provider_info["provider"] = "Mock"
     else:
-        st.sidebar.subheader("Provider Settings")
-        preset = st.sidebar.selectbox(
-            "Provider Preset",
-            options=[
-                "OpenAI (gpt-4o-mini)",
-                "Google Gemma (Gemini API)",
-                "Local Ollama (Gemma 2)",
-                "Custom Endpoint",
-            ],
+        st.sidebar.subheader("Provider & Model Selection")
+        selected_provider = st.sidebar.selectbox(
+            "AI Provider",
+            options=list(PROVIDER_PRESETS.keys()),
             index=0,
+            help="Select provider. Base URL and model options update automatically.",
+        )
+        provider_cfg = PROVIDER_PRESETS[selected_provider]
+
+        # Model Selector as a Dropdown
+        model_options = list(provider_cfg["models"])
+        if "Custom Model..." not in model_options:
+            model_options.append("Custom Model...")
+
+        selected_model_option = st.sidebar.selectbox(
+            "Model",
+            options=model_options,
+            index=0,
+            key=f"model_select_{selected_provider}",
+            help=f"Select model for {selected_provider} or choose 'Custom Model...'.",
         )
 
-        default_base_url = "https://api.openai.com/v1"
-        default_model = "gpt-4o-mini"
-        if preset == "Google Gemma (Gemini API)":
-            default_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
-            default_model = "gemma-2-9b-it"
-        elif preset == "Local Ollama (Gemma 2)":
-            default_base_url = "http://localhost:11434/v1"
-            default_model = "gemma2"
+        if selected_model_option == "Custom Model...":
+            custom_model_val = st.sidebar.text_input(
+                "Enter Custom Model Name",
+                value="",
+                placeholder="e.g. gpt-4o-2024-08-06 or fine-tuned checkpoint",
+                key=f"custom_model_input_{selected_provider}",
+            ).strip()
+            model_name = custom_model_val if custom_model_val else provider_cfg["default_model"]
+        else:
+            model_name = selected_model_option
 
-        env_key = os.getenv("GEMINI_API_KEY") if "Gemma" in preset and "Gemini" in preset else os.getenv("OPENAI_API_KEY", "")
-        api_key = st.sidebar.text_input(
-            "API Key",
-            type="password",
-            value=env_key or "",
-            help="Your OpenAI or Gemini API key. Never logged or exposed.",
-        )
+        # Base URL automatically updated according to selection, but editable
         base_url = st.sidebar.text_input(
             "Base URL",
-            value=default_base_url,
-            help="For Google Gemini API, Ollama, vLLM, Groq, or Together AI endpoints.",
-        )
-        model_name = st.sidebar.text_input(
-            "Model",
-            value=default_model,
-        )
+            value=provider_cfg["base_url"],
+            key=f"base_url_{selected_provider}",
+            help=f"Endpoint base URL for {selected_provider}. Auto-configured based on provider selection.",
+        ).strip()
+
+        # API Key Handling according to provider selection
+        if not provider_cfg["requires_key"]:
+            st.sidebar.info(f"💡 {provider_cfg['help']}")
+            api_key = "dummy-local-key"
+        else:
+            env_key = ""
+            primary_env = provider_cfg["env_vars"][0] if provider_cfg["env_vars"] else "OPENAI_API_KEY"
+            for ev in provider_cfg["env_vars"]:
+                val = os.getenv(ev)
+                if val:
+                    env_key = val
+                    primary_env = ev
+                    break
+
+            api_key = st.sidebar.text_input(
+                "API Key",
+                type="password",
+                value=env_key or "",
+                key=f"api_key_{selected_provider}",
+                help=f"API key for {selected_provider}. Set {primary_env} in .env to auto-populate.",
+            )
+
+            if api_key:
+                st.sidebar.success(f"Key configured: `{_mask_secret(api_key)}` ({primary_env if env_key else 'User Input'})")
+            else:
+                st.sidebar.warning(f"⚠️ API key not set. Enter above or set `{primary_env}` in .env.")
+
         provider_info.update({
             "is_live": True,
+            "provider": selected_provider,
             "api_key": api_key,
-            "base_url": base_url if base_url.strip() else None,
+            "base_url": base_url if base_url else None,
             "model_name": model_name,
         })
-        if api_key:
-            st.sidebar.success(f"Key configured: `{_mask_secret(api_key)}`")
-        elif "Ollama" in preset:
-            st.sidebar.info("Local Ollama requires no API key.")
-        else:
-            st.sidebar.warning("API key not set. Enter key above.")
 
     st.sidebar.divider()
     st.sidebar.subheader("Guard Constraints")
@@ -282,8 +479,14 @@ def render_playground_tab(provider_info: Dict[str, Any]):
             )
             mock_responses = schema_config["mock_scenarios"][scenario_name]
         else:
-            scenario_name = "Live Model Call"
+            scenario_name = f"Live Model Call ({provider_info.get('provider')}: {provider_info.get('model_name')})"
             mock_responses = None
+            st.text_input(
+                "Active Live Target",
+                value=f"{provider_info.get('provider')} • {provider_info.get('model_name')}",
+                disabled=True,
+                help="Configured in sidebar.",
+            )
 
     prompt = st.text_area(
         "Prompt Input",
@@ -295,6 +498,12 @@ def render_playground_tab(provider_info: Dict[str, Any]):
         st.markdown(
             f'<div class="mock-notice">📌 <b>Mock Data Active</b>: Selected scenario simulates '
             f'<code>{scenario_name}</code> across {len(mock_responses)} staged model responses.</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="mock-notice">🌐 <b>Live Target Active</b>: '
+            f'Provider: <b>{provider_info.get("provider")}</b> &bull; Model: <code>{provider_info.get("model_name")}</code> &bull; Base URL: <code>{provider_info.get("base_url")}</code></div>',
             unsafe_allow_html=True,
         )
 
@@ -396,8 +605,9 @@ def render_playground_tab(provider_info: Dict[str, Any]):
 
             st.divider()
             comp_col1, comp_col2 = st.columns(2)
+            model_tag = f" • {provider_info.get('model_name')}" if provider_info["is_live"] else ""
             with comp_col1:
-                st.subheader("Baseline (Raw / 0 Retries)")
+                st.subheader(f"Baseline (Raw{model_tag} / 0 Retries)")
                 b_badge = '<span class="badge-success">VALID</span>' if res_base.success else '<span class="badge-failure">INVALID</span>'
                 st.markdown(b_badge, unsafe_allow_html=True)
                 st.write(f"**Calls:** {res_base.attempts} | **Latency:** {res_base.elapsed_time:.3f}s")
@@ -406,7 +616,7 @@ def render_playground_tab(provider_info: Dict[str, Any]):
                     st.caption(f"Error: {res_base.error_type}")
 
             with comp_col2:
-                st.subheader(f"ModelSentinel (Max Retries = {max_retries})")
+                st.subheader(f"ModelSentinel ({model_tag.lstrip(' • ') if model_tag else f'Max Retries = {max_retries}'})")
                 g_badge = (
                     '<span class="badge-recovery">RECOVERED</span>'
                     if (res_guard.success and res_guard.recovered)
@@ -427,6 +637,13 @@ def render_evaluation_tab(provider_info: Dict[str, Any]):
         "Directly evaluate the reliability delta between Baseline execution and ModelSentinel "
         "across fixed, deterministic failure modes."
     )
+
+    if provider_info["is_live"]:
+        st.warning(
+            f"🌐 **Live Evaluation Target**: Running against **{provider_info.get('provider')}** "
+            f"(`{provider_info.get('model_name')}`) at `{provider_info.get('base_url')}`. "
+            f"This will make real model requests. Ensure your API key is valid and has sufficient rate limits."
+        )
 
     suite = get_standard_benchmark_suite()
     st.info(f"Loaded Standard Benchmark Suite: **{len(suite)} Test Cases** covering markdown fencing, missing fields, type mismatches, syntax errors, and persistent edge cases.")
