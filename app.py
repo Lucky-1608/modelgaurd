@@ -194,21 +194,41 @@ def render_sidebar():
         provider_info["is_live"] = False
     else:
         st.sidebar.subheader("Provider Settings")
-        env_key = os.getenv("OPENAI_API_KEY", "")
+        preset = st.sidebar.selectbox(
+            "Provider Preset",
+            options=[
+                "OpenAI (gpt-4o-mini)",
+                "Google Gemma (Gemini API)",
+                "Local Ollama (Gemma 2)",
+                "Custom Endpoint",
+            ],
+            index=0,
+        )
+
+        default_base_url = "https://api.openai.com/v1"
+        default_model = "gpt-4o-mini"
+        if preset == "Google Gemma (Gemini API)":
+            default_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+            default_model = "gemma-2-9b-it"
+        elif preset == "Local Ollama (Gemma 2)":
+            default_base_url = "http://localhost:11434/v1"
+            default_model = "gemma2"
+
+        env_key = os.getenv("GEMINI_API_KEY") if "Gemma" in preset and "Gemini" in preset else os.getenv("OPENAI_API_KEY", "")
         api_key = st.sidebar.text_input(
             "API Key",
             type="password",
-            value=env_key,
-            help="Your OpenAI or provider API key. Never logged or exposed.",
+            value=env_key or "",
+            help="Your OpenAI or Gemini API key. Never logged or exposed.",
         )
         base_url = st.sidebar.text_input(
-            "Base URL (optional)",
-            value=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-            help="For Ollama, vLLM, Groq, or Together AI endpoints.",
+            "Base URL",
+            value=default_base_url,
+            help="For Google Gemini API, Ollama, vLLM, Groq, or Together AI endpoints.",
         )
         model_name = st.sidebar.text_input(
             "Model",
-            value=os.getenv("MODELGUARD_DEFAULT_MODEL", "gpt-4o-mini"),
+            value=default_model,
         )
         provider_info.update({
             "is_live": True,
@@ -218,8 +238,10 @@ def render_sidebar():
         })
         if api_key:
             st.sidebar.success(f"Key configured: `{_mask_secret(api_key)}`")
+        elif "Ollama" in preset:
+            st.sidebar.info("Local Ollama requires no API key.")
         else:
-            st.sidebar.warning("API key not set. Set OPENAI_API_KEY or enter key above.")
+            st.sidebar.warning("API key not set. Enter key above.")
 
     st.sidebar.divider()
     st.sidebar.subheader("Guard Constraints")
