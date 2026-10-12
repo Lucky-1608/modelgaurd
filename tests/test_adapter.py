@@ -133,3 +133,22 @@ def test_openai_405_method_not_allowed_mapping():
     assert "405 Method Not Allowed" in str(exc.value)
     assert exc.value.is_retryable is False
     assert exc.value.status_code == 405
+
+
+def test_openai_404_not_found_mapping():
+    """Verify 404 Not Found error includes server message and model hint."""
+    adapter = OpenAIAdapter(api_key="test-key", base_url="https://ollama.com/v1", model="gemma2")
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.side_effect = openai.APIStatusError(
+        message='model "gemma2" not found',
+        response=MagicMock(status_code=404),
+        body={"error": {"message": 'model "gemma2" not found'}},
+    )
+    adapter._client = mock_client
+
+    with pytest.raises(ProviderError) as exc:
+        adapter.generate("Hello")
+    assert "404 Not Found" in str(exc.value)
+    assert 'model "gemma2" not found' in str(exc.value)
+    assert exc.value.is_retryable is False
+    assert exc.value.status_code == 404

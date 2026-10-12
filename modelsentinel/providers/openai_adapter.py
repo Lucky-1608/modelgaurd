@@ -178,24 +178,25 @@ class OpenAIAdapter:
             ) from err
         except openai.APIStatusError as err:
             status = getattr(err, "status_code", None)
+            server_msg = getattr(err, "message", str(err))
             if status == 405:
                 help_msg = (
-                    f"HTTP 405 Method Not Allowed at '{self.base_url}'. "
+                    f"HTTP 405 Method Not Allowed at '{self.base_url}': {server_msg}. "
                     "The endpoint did not accept POST requests on '/chat/completions'. "
-                    "If using Ollama Cloud, ensure base URL is 'https://ollama.com/v1' (not 'api.ollama.com'). "
-                    "If using local Ollama, ensure base URL ends with '/v1' (e.g. 'http://localhost:11434/v1')."
+                    "If using local Ollama, ensure base URL is 'http://localhost:11434/v1'."
                 )
                 raise ProviderError(help_msg, is_retryable=False, status_code=405) from err
             elif status == 404:
                 help_msg = (
-                    f"HTTP 404 Not Found at '{self.base_url}'. "
-                    "The endpoint path was not found. Ensure the base URL includes '/v1' or matches the provider's OpenAI-compatible path."
+                    f"HTTP 404 Not Found at '{self.base_url}': {server_msg}. "
+                    f"Check if model '{self.model}' is available on this provider endpoint, "
+                    "or verify the base URL path."
                 )
                 raise ProviderError(help_msg, is_retryable=False, status_code=404) from err
             else:
                 is_retryable = status in (429, 500, 502, 503, 504)
                 raise ProviderError(
-                    f"Provider API error ({status}): {err.message}",
+                    f"Provider API error ({status}): {server_msg}",
                     is_retryable=is_retryable,
                     status_code=status,
                 ) from err
