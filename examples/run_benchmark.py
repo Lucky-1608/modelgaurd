@@ -1,14 +1,14 @@
-"""ModelGuard CLI Benchmark Runner.
+"""ModelSentinel CLI Benchmark Runner.
 
 Executes the standard reproducible benchmark suite comparing Baseline vs Guarded
 reliability metrics.
 """
 
-from modelguard import EvaluationRunner, get_standard_benchmark_suite
+from modelsentinel import EvaluationRunner, get_standard_benchmark_suite
 
 
 def main():
-    print("Executing ModelGuard reproducible benchmark suite...\n")
+    print("Executing ModelSentinel reproducible benchmark suite...\n")
     suite = get_standard_benchmark_suite()
     runner = EvaluationRunner(max_retries=1)
 

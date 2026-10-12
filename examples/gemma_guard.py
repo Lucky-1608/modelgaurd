@@ -1,4 +1,4 @@
-"""ModelGuard with Google Gemma (Open-Weight AI Model).
+"""ModelSentinel with Google Gemma (Open-Weight AI Model).
 
 Demonstrates guarding open-weight Gemma models (e.g. Gemma 2 via Ollama,
 vLLM, or Google Gemini API OpenAI compatibility endpoint).
@@ -9,7 +9,7 @@ from typing import List, Literal
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from modelguard import MockGenerator, OpenAIAdapter, guarded_generate
+from modelsentinel import MockGenerator, OpenAIAdapter, guarded_generate
 
 load_dotenv()
 
@@ -25,7 +25,7 @@ class SecurityAuditReport(BaseModel):
 
 def main():
     print("=" * 60)
-    print("ModelGuard: Guarding Open-Weight Gemma Models")
+    print("ModelSentinel: Guarding Open-Weight Gemma Models")
     print("=" * 60)
 
     prompt = (

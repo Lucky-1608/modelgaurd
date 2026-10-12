@@ -1,8 +1,8 @@
 """Unit tests for JSON extraction and sanitization utility."""
 
 import pytest
-from modelguard.exceptions import JSONExtractionError
-from modelguard.extractor import extract_json, extract_json_or_raise
+from modelsentinel.exceptions import JSONExtractionError
+from modelsentinel.extractor import extract_json, extract_json_or_raise
 
 
 def test_extract_clean_json_object():

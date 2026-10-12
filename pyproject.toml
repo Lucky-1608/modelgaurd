@@ -3,11 +3,11 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "modelguard"
+name = "modelsentinel"
 version = "0.1.0"
 description = "Open-source LLM reliability harness for structured-output validation, bounded recovery, and reproducible evaluation."
 readme = "README.md"
-authors = [{ name = "ModelGuard Contributors" }]
+authors = [{ name = "ModelSentinel Contributors" }]
 license = { text = "MIT" }
 requires-python = ">=3.11"
 keywords = ["llm", "validation", "pydantic", "reliability", "structured-output", "evals"]
@@ -41,7 +41,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["modelguard*"]
+include = ["modelsentinel*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -1,4 +1,4 @@
-"""Result data structures and diagnostic models for ModelGuard."""
+"""Result data structures and diagnostic models for ModelSentinel."""
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, Generic, List, Optional, TypeVar
@@ -61,7 +61,7 @@ class AttemptRecord:
 
 @dataclass
 class GuardResult(Generic[T]):
-    """Structured result returned by ModelGuard's guarded generation."""
+    """Structured result returned by ModelSentinel's guarded generation."""
 
     success: bool
     data: Optional[T] = None
@@ -103,7 +103,7 @@ class GuardResult(Generic[T]):
         status = "SUCCESS" if self.success else f"FAILED ({self.error_type or 'UNKNOWN'})"
         recovery_tag = " [RECOVERED]" if self.recovered else ""
         return (
-            f"ModelGuard Result: {status}{recovery_tag} | "
+            f"ModelSentinel Result: {status}{recovery_tag} | "
             f"Attempts: {self.attempts} | "
             f"Latency: {self.elapsed_time:.3f}s | "
             f"Diagnostics: {len(self.diagnostics)}"

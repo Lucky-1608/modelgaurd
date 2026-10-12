@@ -1,12 +1,12 @@
-# ModelGuard: Open-Source LLM Reliability Harness
+# ModelSentinel: Open-Source LLM Reliability Harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
 [![Tests: Pytest](https://img.shields.io/badge/Tests-Passing-brightgreen.svg)](tests/)
 
-**ModelGuard** is a lightweight, production-grade Python reliability harness that wraps language-model calls with structured-output validation, bounded recovery, and reproducible evaluation.
+**ModelSentinel** is a lightweight, production-grade Python reliability harness that wraps language-model calls with structured-output validation, bounded recovery, and reproducible evaluation.
 
-Rather than relying on chatbot frameworks or prompt hope, ModelGuard acts as an independent runtime verification boundary between your application and any LLM provider.
+Rather than relying on chatbot frameworks or prompt hope, ModelSentinel acts as an independent runtime verification boundary between your application and any LLM provider.
 
 ---
 
@@ -14,7 +14,7 @@ Rather than relying on chatbot frameworks or prompt hope, ModelGuard acts as an 
 
 ```mermaid
 graph TD
-    A[Caller Prompt + Pydantic Schema] --> B[ModelGuard: guarded_generate]
+    A[Caller Prompt + Pydantic Schema] --> B[ModelSentinel: guarded_generate]
     B --> C[LLM Generator / Adapter]
     C --> D[Raw Output]
     D --> E[Independent JSON Extractor & Sanitizer]
@@ -31,8 +31,8 @@ graph TD
 ### Core Design Principles
 
 1. **Independent Zero-Trust Validation**: Model outputs are treated as untrusted text. Schema validation happens strictly on your system using Pydantic, independent of model provider claims.
-2. **Bounded Recovery**: When output fails validation, ModelGuard provides targeted diagnostic feedback to the model to correct specific fields within a strictly bounded retry budget (default: 1 retry = at most 2 model calls).
-3. **No Hallucinated Patching**: ModelGuard never silently converts invalid data into valid-looking data or invents missing facts to satisfy a schema.
+2. **Bounded Recovery**: When output fails validation, ModelSentinel provides targeted diagnostic feedback to the model to correct specific fields within a strictly bounded retry budget (default: 1 retry = at most 2 model calls).
+3. **No Hallucinated Patching**: ModelSentinel never silently converts invalid data into valid-looking data or invents missing facts to satisfy a schema.
 4. **Deterministic Testing**: Complete test coverage and evaluation benchmarks operate without requiring network access or paid API keys.
 5. **Credential Safety**: API keys are read from environment variables, strictly masked in string representations and logs, and never exposed in UI views.
 
@@ -45,8 +45,8 @@ graph TD
 Clone the repository and install dependencies in your virtual environment:
 
 ```bash
-git clone https://github.com/your-username/modelguard.git
-cd modelguard
+git clone https://github.com/vuppa/modelsentinel.git
+cd modelsentinel
 
 python -m venv .venv
 # On Windows:
@@ -62,7 +62,7 @@ pip install -e .
 ```python
 from typing import Literal
 from pydantic import BaseModel, Field
-from modelguard import guarded_generate, MockGenerator
+from modelsentinel import guarded_generate, MockGenerator
 
 # 1. Define your target Pydantic schema
 class UserProfile(BaseModel):
@@ -94,7 +94,7 @@ else:
 
 ## Bounded Recovery in Action
 
-When an LLM produces output with missing fields, bad types, or malformed JSON, ModelGuard extracts precise diagnostics from Pydantic and re-queries the model with targeted feedback:
+When an LLM produces output with missing fields, bad types, or malformed JSON, ModelSentinel extracts precise diagnostics from Pydantic and re-queries the model with targeted feedback:
 
 ```python
 # Attempt 1: Has string for age instead of integer
@@ -112,13 +112,13 @@ result = guarded_generate(
 )
 
 print(result.summary())
-# Output: ModelGuard Result: SUCCESS [RECOVERED] | Attempts: 2 | Latency: 0.002s | Diagnostics: 0
+# Output: ModelSentinel Result: SUCCESS [RECOVERED] | Attempts: 2 | Latency: 0.002s | Diagnostics: 0
 print(f"Recovered: {result.recovered}")  # True
 ```
 
 ### Diagnostic Feedback Prompt Structure
 
-When an attempt fails, ModelGuard constructs a safe, structured repair prompt:
+When an attempt fails, ModelSentinel constructs a safe, structured repair prompt:
 
 ```text
 --- VALIDATION FEEDBACK ---
@@ -142,7 +142,7 @@ Instructions:
 
 ## Hosted Model Adapter
 
-ModelGuard includes `OpenAIAdapter` compatible with OpenAI, Ollama, vLLM, Groq, or Together AI endpoints.
+ModelSentinel includes `OpenAIAdapter` compatible with OpenAI, Ollama, vLLM, Groq, or Together AI endpoints.
 
 ### Configuration
 
@@ -156,13 +156,13 @@ Set your configuration:
 ```ini
 OPENAI_API_KEY=your-api-key-here
 OPENAI_BASE_URL=https://api.openai.com/v1
-MODELGUARD_DEFAULT_MODEL=gpt-4o-mini
+MODEL_NAME=gpt-4o-mini
 ```
 
 ### Usage with Live Model
 
 ```python
-from modelguard import guarded_generate, OpenAIAdapter
+from modelsentinel import guarded_generate, OpenAIAdapter
 
 adapter = OpenAIAdapter(model="gpt-4o-mini")
 
@@ -180,10 +180,10 @@ result = guarded_generate(
 
 ## Evaluation Benchmark Runner
 
-ModelGuard includes a reproducible evaluation runner that benchmarks the reliability delta between raw baseline execution and ModelGuard on identical test cases.
+ModelSentinel includes a reproducible evaluation runner that benchmarks the reliability delta between raw baseline execution and ModelSentinel on identical test cases.
 
 ```python
-from modelguard import EvaluationRunner, get_standard_benchmark_suite
+from modelsentinel import EvaluationRunner, get_standard_benchmark_suite
 
 suite = get_standard_benchmark_suite()
 runner = EvaluationRunner(max_retries=1)
@@ -194,7 +194,7 @@ print(report.summary_markdown())
 
 ### Measured Benchmark Results (Standard Suite)
 
-| Metric | Baseline (Raw / 0 Retries) | ModelGuard (1 Retry Budget) | Delta / Notes |
+| Metric | Baseline (Raw / 0 Retries) | ModelSentinel (1 Retry Budget) | Delta / Notes |
 |---|---|---|---|
 | **Schema-Valid Outputs** | 2 / 8 | 6 / 8 | **+50.0% validity gain** |
 | **Validity Rate** | 25.0% | 75.0% | **+50.0%** |
@@ -226,12 +226,12 @@ Features:
 ## Repository Structure
 
 ```
-modelguard/
+modelsentinel/
     __init__.py             # Public API exports
     guard.py                # Core guarded_generate harness
     models.py               # GuardResult, ValidationDiagnostic, AttemptRecord
     extractor.py            # Independent JSON parsing & sanitization
-    exceptions.py           # ModelGuard error hierarchy
+    exceptions.py           # ModelSentinel error hierarchy
     evaluation.py           # EvaluationRunner, EvalCase, EvaluationReport
     providers/
         __init__.py
@@ -248,12 +248,14 @@ examples/
     quickstart.py           # Zero-cost getting started example
     recovery_demo.py        # Bounded recovery demonstration
     run_benchmark.py        # CLI evaluation runner
+    gemma_guard.py          # Guarding open-weight Gemma models
 app.py                      # Interactive Streamlit dashboard
 pyproject.toml              # Build & package configuration
 requirements.txt            # Pinned dependencies
 .env.example                # Environment configuration template
 .gitignore                  # Secret & build artifact exclusions
 LICENSE                     # MIT Open Source License
+SUBMISSION.md               # Hacktoberfest submission document
 ```
 
 ---
@@ -274,9 +276,9 @@ All 31 unit tests execute in ~1.6 seconds without requiring any API keys or netw
 
 > [!IMPORTANT]
 > **Schema Validity vs Factual Correctness**:
-> ModelGuard guarantees that an output conforms strictly to the specified Pydantic schema, types, field constraints, and syntax.
+> ModelSentinel guarantees that an output conforms strictly to the specified Pydantic schema, types, field constraints, and syntax.
 > **It does not prove that the underlying data is factually true or free from domain-level hallucinations.**
-> For example, if a model outputs `{"name": "Napoleon", "age": 45}`, ModelGuard certifies that `age` is a valid integer between 18 and 120, not whether Napoleon was actually 45 in the referenced historical event.
+> For example, if a model outputs `{"name": "Napoleon", "age": 45}`, ModelSentinel certifies that `age` is a valid integer between 18 and 120, not whether Napoleon was actually 45 in the referenced historical event.
 
 ---
 

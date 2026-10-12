@@ -12,10 +12,10 @@ from typing import Any, Callable, Dict, List, Optional, Type, Union
 
 from pydantic import BaseModel, Field
 
-from modelguard.guard import guarded_generate
-from modelguard.models import GuardResult
-from modelguard.providers.base import BaseGenerator
-from modelguard.providers.mock import MockGenerator
+from modelsentinel.guard import guarded_generate
+from modelsentinel.models import GuardResult
+from modelsentinel.providers.base import BaseGenerator
+from modelsentinel.providers.mock import MockGenerator
 
 
 @dataclass
@@ -94,9 +94,9 @@ class EvaluationReport:
         rec_rate = self.recovery_rate * 100
 
         lines = [
-            "### ModelGuard Evaluation Summary",
+            "### ModelSentinel Evaluation Summary",
             "",
-            "| Metric | Baseline (Raw) | ModelGuard | Delta / Notes |",
+            "| Metric | Baseline (Raw) | ModelSentinel | Delta / Notes |",
             "|---|---|---|---|",
             f"| **Schema-Valid Outputs** | {self.baseline_metrics.valid_outputs}/{self.total_cases} | {self.guarded_metrics.valid_outputs}/{self.total_cases} | +{gain:.1f}% validity |",
             f"| **Validity Rate** | {base_rate:.1f}% | {guard_rate:.1f}% | **{gain:+.1f}%** |",

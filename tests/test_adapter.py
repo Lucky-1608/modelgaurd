@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 import openai
-from modelguard.exceptions import AuthenticationError, ProviderError
-from modelguard.providers.openai_adapter import OpenAIAdapter, _mask_secret
+from modelsentinel.exceptions import AuthenticationError, ProviderError
+from modelsentinel.providers.openai_adapter import OpenAIAdapter, _mask_secret
 
 
 def test_mask_secret():
@@ -63,7 +63,7 @@ def test_successful_generation_with_mocked_client():
 
 
 def test_openai_authentication_error_mapping():
-    """Verify openai.AuthenticationError is mapped to ModelGuard AuthenticationError."""
+    """Verify openai.AuthenticationError is mapped to ModelSentinel AuthenticationError."""
     adapter = OpenAIAdapter(api_key="sk-invalid-key")
     mock_client = MagicMock()
     mock_client.chat.completions.create.side_effect = openai.AuthenticationError(

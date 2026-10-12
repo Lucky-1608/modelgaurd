@@ -1,4 +1,4 @@
-"""Deterministic unit tests for ModelGuard core harness.
+"""Deterministic unit tests for ModelSentinel core harness.
 
 Ensures zero dependency on network access or paid API keys.
 """
@@ -6,9 +6,9 @@ Ensures zero dependency on network access or paid API keys.
 import pytest
 from pydantic import BaseModel, Field
 
-from modelguard.exceptions import AuthenticationError, ProviderError
-from modelguard.guard import MAX_ALLOWED_RETRIES, guarded_generate
-from modelguard.providers.mock import MockGenerator
+from modelsentinel.exceptions import AuthenticationError, ProviderError
+from modelsentinel.guard import MAX_ALLOWED_RETRIES, guarded_generate
+from modelsentinel.providers.mock import MockGenerator
 from tests.conftest import ProductAnalysis, UserProfile
 
 

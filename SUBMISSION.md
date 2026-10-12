@@ -1,8 +1,8 @@
-# ModelGuard — Open-Source LLM Reliability Harness
+# ModelSentinel — Open-Source LLM Reliability Harness
 
 ## Team / attendee
 
-- Team name (if applicable): ModelGuard Team
+- Team name (if applicable): ModelSentinel Team
 - Members and GitHub usernames: @vuppa
 - Profile links (optional): https://github.com/vuppa
 
@@ -15,8 +15,8 @@ Select the challenge you are entering:
 
 ## Project links
 
-- Public GitHub repository: https://github.com/vuppa/modelguard
-- Open-source license: https://github.com/vuppa/modelguard/blob/main/LICENSE (MIT License)
+- Public GitHub repository: https://github.com/vuppa/modelsentinel
+- Open-source license: https://github.com/vuppa/modelsentinel/blob/main/LICENSE (MIT License)
 
 ## Problem and solution
 
@@ -32,7 +32,7 @@ Standard application code either crashes with deserialization errors or implemen
 2. **Processing:**
    - Raw output is ingested by an independent JSON sanitizer that strips code blocks and balanced syntax.
    - Structured Pydantic validation executes independently on the client machine.
-   - If invalid and retries remain, ModelGuard extracts exact field-level diagnostics (`loc`, `msg`, `type`) and constructs a targeted repair prompt instructing the model to fix *only* the specific errors.
+   - If invalid and retries remain, ModelSentinel extracts exact field-level diagnostics (`loc`, `msg`, `type`) and constructs a targeted repair prompt instructing the model to fix *only* the specific errors.
 3. **Output:** A structured `GuardResult` containing success status, validated Pydantic model instance, raw output, attempt count, duration, and complete audit history.
 
 ## Approach and technologies
@@ -40,7 +40,7 @@ Standard application code either crashes with deserialization errors or implemen
 - **Runtime & Language:** Python 3.11+, Pydantic v2, python-dotenv, pytest.
 - **Provider Decoupling:** Standalone `BaseGenerator` protocol that cleanly isolates the harness from model providers. Supports OpenAI-compatible hosted endpoints (Google Gemini/Gemma, Ollama, vLLM, Groq, OpenAI).
 - **Deterministic Testing:** Built-in `MockGenerator` enabling full test execution and benchmark reproduction with 0 network calls and 0 API keys.
-- **Reproducible Evaluation Runner:** Built-in `EvaluationRunner` to benchmark the empirical reliability delta between raw unconstrained execution (Baseline) and ModelGuard.
+- **Reproducible Evaluation Runner:** Built-in `EvaluationRunner` to benchmark the empirical reliability delta between raw unconstrained execution (Baseline) and ModelSentinel.
 - **Interactive UI:** Streamlit dashboard featuring an interactive playground, side-by-side comparative inspector, and real-time benchmark suite.
 
 ## Challenge evidence
@@ -48,16 +48,16 @@ Standard application code either crashes with deserialization errors or implemen
 ### Best Open-Source AI Project
 
 - **Open-source/open-weight AI component and its role:**
-  ModelGuard serves as an open-source reliability harness that wraps open-weight and hosted models (e.g., Google Gemma, Llama, Mistral, and OpenAI-compatible endpoints) with runtime structured verification and bounded recovery.
+  ModelSentinel serves as an open-source reliability harness that wraps open-weight and hosted models (e.g., Google Gemma, Llama, Mistral, and OpenAI-compatible endpoints) with runtime structured verification and bounded recovery.
 - **Code link showing the integration:**
-  - Core Guard Engine: [`modelguard/guard.py`](https://github.com/vuppa/modelguard/blob/main/modelguard/guard.py)
-  - Independent Sanitizer: [`modelguard/extractor.py`](https://github.com/vuppa/modelguard/blob/main/modelguard/extractor.py)
-  - Provider Adapter: [`modelguard/providers/openai_adapter.py`](https://github.com/vuppa/modelguard/blob/main/modelguard/providers/openai_adapter.py)
-  - Gemma Example: [`examples/gemma_guard.py`](https://github.com/vuppa/modelguard/blob/main/examples/gemma_guard.py)
+  - Core Guard Engine: [`modelsentinel/guard.py`](https://github.com/vuppa/modelsentinel/blob/main/modelsentinel/guard.py)
+  - Independent Sanitizer: [`modelsentinel/extractor.py`](https://github.com/vuppa/modelsentinel/blob/main/modelsentinel/extractor.py)
+  - Provider Adapter: [`modelsentinel/providers/openai_adapter.py`](https://github.com/vuppa/modelsentinel/blob/main/modelsentinel/providers/openai_adapter.py)
+  - Gemma Example: [`examples/gemma_guard.py`](https://github.com/vuppa/modelsentinel/blob/main/examples/gemma_guard.py)
 - **Agent Skill Open Standard compliance (if applicable):**
   N/A (Submitted under the Model Harness category).
 - **Original harness implementation or meaningful changes (if applicable):**
-  ModelGuard is a 100% original, from-scratch implementation of an LLM reliability harness. Key architectural innovations:
+  ModelSentinel is a 100% original, from-scratch implementation of an LLM reliability harness. Key architectural innovations:
   1. **Zero-Trust Validation:** Output validation is completely decoupled from the provider.
   2. **Bounded Diagnostic Recovery:** Converts Pydantic `ValidationError` traces into concise prompt feedback without leaking credentials. Hard ceiling (`MAX_ALLOWED_RETRIES = 5`, default 1 retry = at most 2 model calls).
   3. **No Hallucinated Patching:** Never silently synthesizes dummy values or masks errors.

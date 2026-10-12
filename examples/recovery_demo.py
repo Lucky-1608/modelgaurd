@@ -1,11 +1,11 @@
-"""ModelGuard Bounded Recovery Demonstration.
+"""ModelSentinel Bounded Recovery Demonstration.
 
-Demonstrates how ModelGuard catches schema validation failures, formats
+Demonstrates how ModelSentinel catches schema validation failures, formats
 precise diagnostic feedback, and guides the model to recover valid data.
 """
 
 from pydantic import BaseModel, Field
-from modelguard import MockGenerator, guarded_generate
+from modelsentinel import MockGenerator, guarded_generate
 
 
 class ServerMetric(BaseModel):
@@ -18,7 +18,7 @@ class ServerMetric(BaseModel):
 def main():
     # Attempt 1: Has string for cpu_percent and lowercase status
     attempt_1 = '{"hostname": "srv-prod-01", "cpu_percent": "ninety-two", "memory_mb": 16384, "status": "critical"}'
-    # Attempt 2: Model corrects the issues based on ModelGuard feedback
+    # Attempt 2: Model corrects the issues based on ModelSentinel feedback
     attempt_2 = '{"hostname": "srv-prod-01", "cpu_percent": 92.0, "memory_mb": 16384, "status": "CRITICAL"}'
 
     model = MockGenerator(responses=[attempt_1, attempt_2])

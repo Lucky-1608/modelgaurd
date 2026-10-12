@@ -1,13 +1,13 @@
-"""ModelGuard Quickstart Example.
+"""ModelSentinel Quickstart Example.
 
-Demonstrates validating structured outputs using Pydantic and ModelGuard's
+Demonstrates validating structured outputs using Pydantic and ModelSentinel's
 guarded_generate interface without requiring an API key.
 """
 
 from typing import Literal
 from pydantic import BaseModel, Field
 
-from modelguard import MockGenerator, guarded_generate
+from modelsentinel import MockGenerator, guarded_generate
 
 
 # Step 1: Define your target schema using standard Pydantic v2

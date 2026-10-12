@@ -9,7 +9,7 @@ import json
 import re
 from typing import Any, Optional, Tuple, Union
 
-from modelguard.exceptions import JSONExtractionError
+from modelsentinel.exceptions import JSONExtractionError
 
 # Regular expression to match markdown code blocks
 CODE_BLOCK_PATTERN = re.compile(

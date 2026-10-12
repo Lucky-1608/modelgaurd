@@ -1,4 +1,4 @@
-"""Shared fixtures and Pydantic test schemas for ModelGuard test suite."""
+"""Shared fixtures and Pydantic test schemas for ModelSentinel test suite."""
 
 from typing import List, Literal, Optional
 import pytest

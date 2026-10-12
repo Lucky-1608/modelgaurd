@@ -1,13 +1,13 @@
-"""Unit tests for the ModelGuard evaluation framework."""
+"""Unit tests for the ModelSentinel evaluation framework."""
 
 import pytest
-from modelguard.evaluation import (
+from modelsentinel.evaluation import (
     CustomerRecord,
     EvalCase,
     EvaluationRunner,
     get_standard_benchmark_suite,
 )
-from modelguard.providers.mock import MockGenerator
+from modelsentinel.providers.mock import MockGenerator
 
 
 def test_standard_benchmark_suite_execution():
@@ -67,7 +67,7 @@ def test_report_serialization_and_markdown():
     assert "results_by_case" in data
 
     md = report.summary_markdown()
-    assert "ModelGuard Evaluation Summary" in md
+    assert "ModelSentinel Evaluation Summary" in md
     assert "Schema-Valid Outputs" in md
     assert "Disclaimer" in md
 

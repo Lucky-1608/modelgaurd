@@ -1,30 +1,31 @@
-"""ModelGuard: Open-Source LLM Reliability Harness.
+"""ModelSentinel: Open-Source LLM Reliability Harness.
 
 Provides structured-output validation, bounded recovery using feedback,
 and reproducible evaluation for language models.
 """
 
-from modelguard.exceptions import (
+from modelsentinel.exceptions import (
     AuthenticationError,
     JSONExtractionError,
     ModelGuardError,
+    ModelSentinelError,
     ProviderError,
     RetryLimitExceededError,
     SchemaValidationError,
 )
-from modelguard.evaluation import (
+from modelsentinel.evaluation import (
     EvalCase,
     EvaluationReport,
     EvaluationRunner,
     ExecutionMetrics,
     get_standard_benchmark_suite,
 )
-from modelguard.extractor import extract_json, extract_json_or_raise
-from modelguard.guard import guarded_generate
-from modelguard.models import AttemptRecord, GuardResult, ValidationDiagnostic
-from modelguard.providers.base import BaseGenerator
-from modelguard.providers.mock import MockGenerator
-from modelguard.providers.openai_adapter import OpenAIAdapter
+from modelsentinel.extractor import extract_json, extract_json_or_raise
+from modelsentinel.guard import guarded_generate
+from modelsentinel.models import AttemptRecord, GuardResult, ValidationDiagnostic
+from modelsentinel.providers.base import BaseGenerator
+from modelsentinel.providers.mock import MockGenerator
+from modelsentinel.providers.openai_adapter import OpenAIAdapter
 
 __version__ = "0.1.0"
 
@@ -43,6 +44,7 @@ __all__ = [
     "EvaluationReport",
     "ExecutionMetrics",
     "get_standard_benchmark_suite",
+    "ModelSentinelError",
     "ModelGuardError",
     "JSONExtractionError",
     "SchemaValidationError",

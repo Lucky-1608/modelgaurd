@@ -1,4 +1,4 @@
-"""ModelGuard exception hierarchy.
+"""ModelSentinel exception hierarchy.
 
 Provides clear, categorized exceptions for structured-output validation,
 JSON extraction, bounded retries, and provider communication.
@@ -7,8 +7,8 @@ JSON extraction, bounded retries, and provider communication.
 from typing import Any, Optional
 
 
-class ModelGuardError(Exception):
-    """Base exception for all ModelGuard errors."""
+class ModelSentinelError(Exception):
+    """Base exception for all ModelSentinel errors."""
 
     def __init__(self, message: str, details: Optional[Any] = None) -> None:
         super().__init__(message)
@@ -16,7 +16,11 @@ class ModelGuardError(Exception):
         self.details = details
 
 
-class JSONExtractionError(ModelGuardError):
+# Backwards compatibility alias
+ModelGuardError = ModelSentinelError
+
+
+class JSONExtractionError(ModelSentinelError):
     """Raised when JSON cannot be extracted or parsed from model output."""
 
     def __init__(self, message: str, raw_output: str = "") -> None:
@@ -24,7 +28,7 @@ class JSONExtractionError(ModelGuardError):
         self.raw_output = raw_output
 
 
-class SchemaValidationError(ModelGuardError):
+class SchemaValidationError(ModelSentinelError):
     """Raised when structured data fails Pydantic schema validation."""
 
     def __init__(self, message: str, errors: Optional[list] = None) -> None:
@@ -32,7 +36,7 @@ class SchemaValidationError(ModelGuardError):
         self.errors = errors or []
 
 
-class RetryLimitExceededError(ModelGuardError):
+class RetryLimitExceededError(ModelSentinelError):
     """Raised when the maximum number of retry attempts has been reached."""
 
     def __init__(self, message: str, attempts: int = 0) -> None:
@@ -40,7 +44,7 @@ class RetryLimitExceededError(ModelGuardError):
         self.attempts = attempts
 
 
-class ProviderError(ModelGuardError):
+class ProviderError(ModelSentinelError):
     """Raised when model provider encounters a network, rate limit, or runtime error."""
 
     def __init__(self, message: str, is_retryable: bool = True, status_code: Optional[int] = None) -> None:

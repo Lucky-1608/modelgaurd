@@ -1,4 +1,4 @@
-"""Core ModelGuard execution harness.
+"""Core ModelSentinel execution harness.
 
 Provides guarded generation wrapping language model calls with structured-output
 validation, bounded recovery using diagnostic feedback, and comprehensive telemetry.
@@ -11,15 +11,15 @@ from typing import Any, Callable, List, Optional, Type, TypeVar, Union
 
 from pydantic import BaseModel, ValidationError
 
-from modelguard.exceptions import (
+from modelsentinel.exceptions import (
     AuthenticationError,
     JSONExtractionError,
-    ModelGuardError,
+    ModelSentinelError,
     ProviderError,
 )
-from modelguard.extractor import extract_json
-from modelguard.models import AttemptRecord, GuardResult, ValidationDiagnostic
-from modelguard.providers.base import BaseGenerator
+from modelsentinel.extractor import extract_json
+from modelsentinel.models import AttemptRecord, GuardResult, ValidationDiagnostic
+from modelsentinel.providers.base import BaseGenerator
 
 T = TypeVar("T", bound=BaseModel)
 

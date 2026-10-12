@@ -1,4 +1,4 @@
-"""ModelGuard: Interactive LLM Reliability & Evaluation Harness (Streamlit MVP).
+"""ModelSentinel: Interactive LLM Reliability & Evaluation Harness (Streamlit MVP).
 
 Provides a deterministic playground, live hosted-model validation,
 and reproducible evaluation benchmarking.
@@ -16,7 +16,7 @@ import streamlit as st
 # Load environment configuration
 load_dotenv()
 
-from modelguard.evaluation import (
+from modelsentinel.evaluation import (
     CustomerRecord,
     EvalCase,
     EvaluationReport,
@@ -24,10 +24,10 @@ from modelguard.evaluation import (
     SecurityEvent,
     get_standard_benchmark_suite,
 )
-from modelguard.guard import guarded_generate
-from modelguard.models import GuardResult
-from modelguard.providers.mock import MockGenerator
-from modelguard.providers.openai_adapter import OpenAIAdapter, _mask_secret
+from modelsentinel.guard import guarded_generate
+from modelsentinel.models import GuardResult
+from modelsentinel.providers.mock import MockGenerator
+from modelsentinel.providers.openai_adapter import OpenAIAdapter, _mask_secret
 
 
 # ==============================================================================
@@ -120,7 +120,7 @@ PREDEFINED_SCHEMAS: Dict[str, Dict[str, Any]] = {
 # Streamlit Application Configuration & Styling
 # ==============================================================================
 st.set_page_config(
-    page_title="ModelGuard — LLM Reliability Harness",
+    page_title="ModelSentinel — LLM Reliability Harness",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -176,7 +176,7 @@ st.markdown(
 
 def render_sidebar():
     """Render sidebar configuration controls."""
-    st.sidebar.title("🛡️ ModelGuard")
+    st.sidebar.title("🛡️ ModelSentinel")
     st.sidebar.caption("Structured-Output Validation & Bounded Recovery")
     st.sidebar.divider()
 
@@ -255,7 +255,7 @@ def render_sidebar():
     provider_info["max_retries"] = max_retries
 
     st.sidebar.divider()
-    st.sidebar.caption("ModelGuard v0.1.0 • Open Source LLM Reliability Harness")
+    st.sidebar.caption("ModelSentinel v0.1.0 • Open Source LLM Reliability Harness")
 
     return provider_info
 
@@ -406,7 +406,7 @@ def render_playground_tab(provider_info: Dict[str, Any]):
                     st.caption(f"Error: {res_base.error_type}")
 
             with comp_col2:
-                st.subheader(f"ModelGuard (Max Retries = {max_retries})")
+                st.subheader(f"ModelSentinel (Max Retries = {max_retries})")
                 g_badge = (
                     '<span class="badge-recovery">RECOVERED</span>'
                     if (res_guard.success and res_guard.recovered)
@@ -424,7 +424,7 @@ def render_evaluation_tab(provider_info: Dict[str, Any]):
     """Render the benchmark evaluation suite runner."""
     st.header("📊 Reproducible Evaluation Runner")
     st.write(
-        "Directly evaluate the reliability delta between Baseline execution and ModelGuard "
+        "Directly evaluate the reliability delta between Baseline execution and ModelSentinel "
         "across fixed, deterministic failure modes."
     )
 
@@ -501,7 +501,7 @@ def render_architecture_tab():
     """Render architecture and documentation inspection view."""
     st.header("📐 Architecture & Diagnostic Protocol")
     st.write(
-        "ModelGuard is built on the principle of **independent, zero-trust validation**: "
+        "ModelSentinel is built on the principle of **independent, zero-trust validation**: "
         "model providers are treated as untrusted text generators, and output schemas are strictly "
         "enforced via Pydantic without silent hallucinated patching."
     )
@@ -526,7 +526,7 @@ def render_architecture_tab():
     st.warning(
         "**Important Engineering Note**: Schema validity verifies that an output adheres to the required data "
         "types, ranges, and expected structure. It does NOT prove factual accuracy or prevent hallucinated statements. "
-        "ModelGuard guarantees structural reliability and bounded recovery, not universal truth verification."
+        "ModelSentinel guarantees structural reliability and bounded recovery, not universal truth verification."
     )
 
 

@@ -1,4 +1,4 @@
-"""OpenAI-compatible model provider adapter for ModelGuard.
+"""OpenAI-compatible model provider adapter for ModelSentinel.
 
 Interfaces with OpenAI, Ollama, vLLM, Groq, Together AI, or any standard
 OpenAI chat completions API endpoint while strictly safeguarding credentials.
@@ -18,11 +18,11 @@ except ImportError:
     openai = None
     OpenAI = None
 
-from modelguard.exceptions import (
+from modelsentinel.exceptions import (
     AuthenticationError,
     ProviderError,
 )
-from modelguard.providers.base import BaseGenerator
+from modelsentinel.providers.base import BaseGenerator
 
 
 def _mask_secret(secret: Optional[str]) -> str:
@@ -53,7 +53,7 @@ class OpenAIAdapter:
         base_url:
             API endpoint base URL. Defaults to OPENAI_BASE_URL environment variable or OpenAI default.
         model:
-            Target model name. Defaults to MODELGUARD_DEFAULT_MODEL or 'gpt-4o-mini'.
+            Target model name. Defaults to MODELSENTINEL_DEFAULT_MODEL or 'gpt-4o-mini'.
         timeout:
             Request timeout in seconds.
         """
@@ -65,8 +65,15 @@ class OpenAIAdapter:
 
         self._api_key = api_key or os.getenv("OPENAI_API_KEY")
         self.base_url = base_url or os.getenv("OPENAI_BASE_URL")
-        self.model = model or os.getenv("MODELGUARD_DEFAULT_MODEL", "gpt-4o-mini")
-        self.timeout = float(os.getenv("MODELGUARD_TIMEOUT_SECONDS", timeout))
+        self.model = (
+            model
+            or os.getenv("MODELSENTINEL_DEFAULT_MODEL")
+            or os.getenv("MODELGUARD_DEFAULT_MODEL", "gpt-4o-mini")
+        )
+        self.timeout = float(
+            os.getenv("MODELSENTINEL_TIMEOUT_SECONDS")
+            or os.getenv("MODELGUARD_TIMEOUT_SECONDS", timeout)
+        )
 
         # We allow instantiating without an API key if base_url is a local endpoint like Ollama/vLLM
         # But if neither key nor local base_url is present, we record it for validation on call
