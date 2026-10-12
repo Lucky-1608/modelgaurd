@@ -299,6 +299,7 @@ PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
         "base_url": "http://localhost:11434/v1",
         "models": [
             "gemma2",
+            "llama3.3",
             "llama3.2",
             "llama3.1",
             "mistral",
@@ -310,6 +311,23 @@ PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
         "env_vars": [],
         "requires_key": False,
         "help": "Local Ollama on localhost:11434 (no API key required).",
+    },
+    "Ollama Cloud / Remote": {
+        "base_url": "https://api.ollama.com/v1",
+        "models": [
+            "gemma2",
+            "llama3.3",
+            "llama3.2",
+            "llama3.1",
+            "mistral",
+            "qwen2.5",
+            "phi3",
+            "deepseek-r1",
+        ],
+        "default_model": "gemma2",
+        "env_vars": ["OLLAMA_API_KEY", "OLLAMA_CLOUD_API_KEY", "OPENAI_API_KEY"],
+        "requires_key": True,
+        "help": "Remote or cloud-hosted Ollama instance (requires API key / bearer token).",
     },
     "Local LM Studio": {
         "base_url": "http://localhost:1234/v1",
