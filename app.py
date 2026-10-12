@@ -6,8 +6,26 @@ and reproducible evaluation benchmarking.
 
 import json
 import os
+import sys
 import time
 from typing import Any, Dict, List, Literal, Optional, Type
+
+# Silence benign Windows asyncio WinError 10054 on browser reload / WebSocket disconnect
+if sys.platform == "win32":
+    try:
+        from asyncio.proactor_events import _ProactorBasePipeTransport
+
+        _orig_call_connection_lost = _ProactorBasePipeTransport._call_connection_lost
+
+        def _safe_call_connection_lost(self, *args, **kwargs):
+            try:
+                return _orig_call_connection_lost(self, *args, **kwargs)
+            except (ConnectionResetError, OSError):
+                pass
+
+        _ProactorBasePipeTransport._call_connection_lost = _safe_call_connection_lost
+    except Exception:
+        pass
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
