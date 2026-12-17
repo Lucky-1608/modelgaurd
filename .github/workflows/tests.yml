@@ -1,0 +1,41 @@
+name: ModelSentinel CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Pytest Test Suite
+        run: |
+          pytest -v --strict-markers
+
+      - name: Run ModelSentinel Evaluation Benchmarks
+        run: |
+          modelsentinel run-benchmark --dataset benchmarks/schema_validity.jsonl --output eval_schema.json
+          modelsentinel run-benchmark --dataset benchmarks/tool_authorization.jsonl --output eval_tool.json
+          modelsentinel run-benchmark --dataset benchmarks/adversarial_inputs.jsonl --output eval_adv.json
+          modelsentinel compare --baseline benchmarks/report_schema.json --current eval_schema.json
+          modelsentinel compare --baseline benchmarks/report_tools.json --current eval_tool.json
+          modelsentinel compare --baseline benchmarks/report_adv.json --current eval_adv.json

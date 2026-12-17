@@ -5,29 +5,32 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "modelsentinel"
 version = "0.1.0"
-description = "Open-source LLM reliability harness for structured-output validation, bounded recovery, and reproducible evaluation."
+description = "Provider-independent LLM runtime, policy enforcement, safe tool execution, and evaluation toolkit."
 readme = "README.md"
 authors = [{ name = "ModelSentinel Contributors" }]
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
-keywords = ["llm", "validation", "pydantic", "reliability", "structured-output", "evals"]
+keywords = ["llm", "security", "guardrails", "policy", "tools", "evaluation", "reliability", "pydantic", "runtime"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
     "pydantic>=2.6.0,<3.0.0",
     "python-dotenv>=1.0.0,<2.0.0",
-    "openai>=1.12.0,<2.0.0",
 ]
 
 [project.optional-dependencies]
+openai = [
+    "openai>=1.12.0,<2.0.0",
+]
 ui = [
     "streamlit>=1.32.0,<2.0.0",
 ]
@@ -36,17 +39,29 @@ test = [
 ]
 dev = [
     "pytest>=8.0.0,<9.0.0",
+    "openai>=1.12.0,<2.0.0",
     "streamlit>=1.32.0,<2.0.0",
 ]
 
+[project.scripts]
+modelsentinel = "modelsentinel.cli:main"
+modelguard = "modelsentinel.cli:main"
+
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
 include = ["modelsentinel*"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --strict-markers"
+
+[tool.pyright]
+include = ["src", "tests", "examples"]
+extraPaths = ["src"]
+
+[tool.pylance]
+extraPaths = ["src"]

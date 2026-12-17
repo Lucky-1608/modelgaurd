@@ -1,19 +1,34 @@
-"""ModelSentinel CLI Benchmark Runner.
+"""ModelSentinel Benchmark Runner.
 
-Executes the standard reproducible benchmark suite comparing Baseline vs Guarded
-reliability metrics.
+Executes the reproducible benchmark suite comparing Baseline vs Guarded
+reliability metrics against either a live LLM or standard test suite.
 """
 
-from modelsentinel import EvaluationRunner, get_standard_benchmark_suite
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from modelsentinel import EvaluationRunner, OpenAIAdapter, get_standard_benchmark_suite
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 def main():
-    print("Executing ModelSentinel reproducible benchmark suite...\n")
+    print("Executing ModelSentinel benchmark suite...\n")
     suite = get_standard_benchmark_suite()
     runner = EvaluationRunner(max_retries=1)
 
-    report = runner.run(suite)
+    live_gen = None
+    if os.getenv("BENCHMARK_LIVE"):
+        api_key = os.getenv("OPENAI_API_KEY")
+        if api_key:
+            live_gen = OpenAIAdapter(api_key=api_key, model="gpt-4o-mini")
+            print("Benchmarking live provider: OpenAI gpt-4o-mini\n")
+        else:
+            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+            live_gen = OpenAIAdapter(api_key="ollama", base_url=base_url, model="llama3.2")
+            print(f"Benchmarking live provider: Local Ollama at {base_url}\n")
 
+    report = runner.run(suite, live_generator=live_gen)
     print(report.summary_markdown())
     print("\nCase Details:")
     for c in report.results_by_case:

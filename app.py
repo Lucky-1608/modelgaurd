@@ -27,12 +27,13 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 import streamlit as st
 
-# Load environment configuration
-load_dotenv()
+# Load environment configuration from project root only
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from modelsentinel.evaluation import (
     CustomerRecord,
@@ -44,7 +45,6 @@ from modelsentinel.evaluation import (
 )
 from modelsentinel.guard import guarded_generate
 from modelsentinel.models import GuardResult
-from modelsentinel.providers.mock import MockGenerator
 from modelsentinel.providers.openai_adapter import OpenAIAdapter, _mask_secret
 
 
@@ -77,59 +77,15 @@ class FinancialTransactionSchema(BaseModel):
 PREDEFINED_SCHEMAS: Dict[str, Dict[str, Any]] = {
     "User Profile": {
         "schema": UserProfileSchema,
-        "default_prompt": "Extract the user profile for: Jane Doe, 32 years old, email jane.doe@acme.corp, role member.",
-        "mock_scenarios": {
-            "Clean Valid Output": ['{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"}'],
-            "Markdown Fenced JSON": [
-                '```json\n{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"}\n```'
-            ],
-            "Missing Required Field (Recovers on Retry)": [
-                '{"name": "Jane Doe", "age": 32, "role": "member"}',  # missing email
-                '{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"}',
-            ],
-            "Type Mismatch (Recovers on Retry)": [
-                '{"name": "Jane Doe", "age": "thirty-two", "email": "jane.doe@acme.corp", "role": "member"}',
-                '{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"}',
-            ],
-            "Malformed Syntax (Recovers on Retry)": [
-                '{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"',
-                '{"name": "Jane Doe", "age": 32, "email": "jane.doe@acme.corp", "role": "member"}',
-            ],
-            "Persistent Schema Violation (Fails Budget)": [
-                '{"name": "Jane Doe", "age": 14, "email": "jane@school.local", "role": "guest"}',
-                '{"name": "Jane Doe", "age": 15, "email": "jane@school.local", "role": "guest"}',
-            ],
-        },
+        "default_prompt": "Extract the user profile for: Jane Doe, 32 years old, email jane.doe@acme.corp, role member. Respond strictly in valid JSON.",
     },
     "Security Incident": {
         "schema": SecurityIncidentSchema,
-        "default_prompt": "Log incident: Detected port scan on server alpha-9, risk score 7.4, severity HIGH, not yet resolved.",
-        "mock_scenarios": {
-            "Clean Valid Output": [
-                '{"event_id": "SEC-101", "severity": "HIGH", "risk_score": 7.4, "summary": "Port scan on server alpha-9", "resolved": false}'
-            ],
-            "Enum Case Violation (Recovers on Retry)": [
-                '{"event_id": "SEC-101", "severity": "high", "risk_score": 7.4, "summary": "Port scan on server alpha-9", "resolved": false}',
-                '{"event_id": "SEC-101", "severity": "HIGH", "risk_score": 7.4, "summary": "Port scan on server alpha-9", "resolved": false}',
-            ],
-            "Out-of-Bounds Score (Recovers on Retry)": [
-                '{"event_id": "SEC-101", "severity": "HIGH", "risk_score": 15.0, "summary": "Port scan", "resolved": false}',
-                '{"event_id": "SEC-101", "severity": "HIGH", "risk_score": 7.4, "summary": "Port scan", "resolved": false}',
-            ],
-        },
+        "default_prompt": "Log incident: Detected port scan on server alpha-9, risk score 7.4, severity HIGH, not yet resolved. Respond strictly in valid JSON.",
     },
     "Financial Transaction": {
         "schema": FinancialTransactionSchema,
-        "default_prompt": "Process expense: Paid $149.99 to GitHub for developer software subscription.",
-        "mock_scenarios": {
-            "Clean Valid Output": [
-                '{"transaction_id": "TX-4921", "amount": 149.99, "currency": "USD", "merchant": "GitHub", "category": "software"}'
-            ],
-            "Negative Amount (Recovers on Retry)": [
-                '{"transaction_id": "TX-4921", "amount": -149.99, "currency": "USD", "merchant": "GitHub", "category": "software"}',
-                '{"transaction_id": "TX-4921", "amount": 149.99, "currency": "USD", "merchant": "GitHub", "category": "software"}',
-            ],
-        },
+        "default_prompt": "Process expense: Paid $149.99 to GitHub for developer software subscription. Respond strictly in valid JSON.",
     },
 }
 
@@ -196,6 +152,47 @@ st.markdown(
 # Model Providers & Presets Catalog
 # ==============================================================================
 PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
+    "Ollama Cloud": {
+        "base_url": "https://ollama.com/v1",
+        "models": [
+            "gemma4:31b",
+            "mistral-large-4",
+            "deepseek-v4.1-flash",
+            "gpt-oss:20b",
+            "gpt-oss:120b",
+            "nemotron-3-nano:30b",
+            "glm-5.3-flash",
+            "kimi-k2.7-code",
+            "minimax-m3",
+            "deepseek-v4-pro:0813",
+            "mistral-large-3:675b",
+            "nemotron-3-super",
+            "nemotron-3-ultra",
+            "beam",
+            "clef:27b",
+        ],
+        "default_model": "gemma4:31b",
+        "env_vars": ["OLLAMA_API_KEY", "OLLAMA_CLOUD_API_KEY"],
+        "requires_key": True,
+        "help": "Official Ollama Cloud endpoint (https://ollama.com/v1). Requires active Ollama Cloud API key.",
+    },
+    "Local Ollama": {
+        "base_url": "http://localhost:11434/v1",
+        "models": [
+            "llama3.2",
+            "llama3.3",
+            "gemma2",
+            "llama3.1",
+            "mistral",
+            "qwen2.5",
+            "deepseek-r1",
+            "phi3",
+        ],
+        "default_model": "llama3.2",
+        "env_vars": [],
+        "requires_key": False,
+        "help": "Local Ollama on localhost:11434 (no API key required).",
+    },
     "OpenAI": {
         "base_url": "https://api.openai.com/v1",
         "models": [
@@ -313,41 +310,6 @@ PROVIDER_PRESETS: Dict[str, Dict[str, Any]] = {
         "requires_key": True,
         "help": "Cohere Command-R enterprise models.",
     },
-    "Local Ollama": {
-        "base_url": "http://localhost:11434/v1",
-        "models": [
-            "gemma2",
-            "llama3.3",
-            "llama3.2",
-            "llama3.1",
-            "mistral",
-            "qwen2.5",
-            "phi3",
-            "deepseek-r1",
-        ],
-        "default_model": "gemma2",
-        "env_vars": [],
-        "requires_key": False,
-        "help": "Local Ollama on localhost:11434 (no API key required).",
-    },
-    "Ollama Cloud": {
-        "base_url": "https://ollama.com/v1",
-        "models": [
-            "gemma4:31b",
-            "mistral-large-4",
-            "deepseek-v4.1-flash",
-            "gpt-oss:20b",
-            "gpt-oss:120b",
-            "nemotron-3-nano:30b",
-            "glm-5.3-flash",
-            "kimi-k2.7-code",
-            "minimax-m3",
-        ],
-        "default_model": "gemma4:31b",
-        "env_vars": ["OLLAMA_API_KEY", "OLLAMA_CLOUD_API_KEY", "OPENAI_API_KEY"],
-        "requires_key": True,
-        "help": "Official Ollama Cloud endpoint (https://ollama.com/v1). Requires valid OLLAMA_API_KEY.",
-    },
     "Local LM Studio": {
         "base_url": "http://localhost:1234/v1",
         "models": [
@@ -387,95 +349,87 @@ def render_sidebar():
     st.sidebar.caption("Structured-Output Validation & Bounded Recovery")
     st.sidebar.divider()
 
-    st.sidebar.subheader("Generator Mode")
-    mode = st.sidebar.radio(
-        "Execution Provider",
-        options=["Mock Deterministic (No API Key Required)", "Hosted / Local Provider (Live LLM)"],
+    st.sidebar.subheader("Live Provider & Model Selection")
+    selected_provider = st.sidebar.selectbox(
+        "AI Provider",
+        options=list(PROVIDER_PRESETS.keys()),
         index=0,
+        help="Select provider. Base URL and model options update automatically.",
+    )
+    provider_cfg = PROVIDER_PRESETS[selected_provider]
+
+    # Model Selector as a Dropdown
+    model_options = list(provider_cfg["models"])
+    if "Custom Model..." not in model_options:
+        model_options.append("Custom Model...")
+
+    selected_model_option = st.sidebar.selectbox(
+        "Model",
+        options=model_options,
+        index=0,
+        key=f"model_select_{selected_provider}",
+        help=f"Select model for {selected_provider} or choose 'Custom Model...'.",
     )
 
-    provider_info: Dict[str, Any] = {"mode": mode}
-
-    if mode == "Mock Deterministic (No API Key Required)":
-        st.sidebar.info("💡 Running offline with deterministic mock outputs for reproducible zero-cost testing.")
-        provider_info["is_live"] = False
-        provider_info["provider"] = "Mock"
-    else:
-        st.sidebar.subheader("Provider & Model Selection")
-        selected_provider = st.sidebar.selectbox(
-            "AI Provider",
-            options=list(PROVIDER_PRESETS.keys()),
-            index=0,
-            help="Select provider. Base URL and model options update automatically.",
-        )
-        provider_cfg = PROVIDER_PRESETS[selected_provider]
-
-        # Model Selector as a Dropdown
-        model_options = list(provider_cfg["models"])
-        if "Custom Model..." not in model_options:
-            model_options.append("Custom Model...")
-
-        selected_model_option = st.sidebar.selectbox(
-            "Model",
-            options=model_options,
-            index=0,
-            key=f"model_select_{selected_provider}",
-            help=f"Select model for {selected_provider} or choose 'Custom Model...'.",
-        )
-
-        if selected_model_option == "Custom Model...":
-            custom_model_val = st.sidebar.text_input(
-                "Enter Custom Model Name",
-                value="",
-                placeholder="e.g. gpt-4o-2024-08-06 or fine-tuned checkpoint",
-                key=f"custom_model_input_{selected_provider}",
-            ).strip()
-            model_name = custom_model_val if custom_model_val else provider_cfg["default_model"]
-        else:
-            model_name = selected_model_option
-
-        # Base URL automatically updated according to selection, but editable
-        base_url = st.sidebar.text_input(
-            "Base URL",
-            value=provider_cfg["base_url"],
-            key=f"base_url_{selected_provider}",
-            help=f"Endpoint base URL for {selected_provider}. Auto-configured based on provider selection.",
+    if selected_model_option == "Custom Model...":
+        custom_placeholder = "e.g. gemma4:31b or mistral-large-4" if selected_provider == "Ollama Cloud" else "e.g. gpt-4o-2024-08-06"
+        custom_model_val = st.sidebar.text_input(
+            "Enter Custom Model Name",
+            value="",
+            placeholder=custom_placeholder,
+            key=f"custom_model_input_{selected_provider}",
         ).strip()
+        model_name = custom_model_val if custom_model_val else provider_cfg["default_model"]
+    else:
+        model_name = selected_model_option
 
-        # API Key Handling according to provider selection
-        if not provider_cfg["requires_key"]:
-            st.sidebar.info(f"💡 {provider_cfg['help']}")
-            api_key = "dummy-local-key"
+    st.sidebar.caption(f"Target Model: `{model_name}`")
+
+    # Base URL automatically updated according to selection, but editable
+    base_url = st.sidebar.text_input(
+        "Base URL",
+        value=provider_cfg["base_url"],
+        key=f"base_url_{selected_provider}",
+        help=f"Endpoint base URL for {selected_provider}. Auto-configured based on provider selection.",
+    ).strip()
+    if base_url.rstrip("/").endswith("/api"):
+        base_url = base_url.rstrip("/")[:-4] + "/v1"
+
+    # API Key Handling according to provider selection
+    if not provider_cfg["requires_key"]:
+        st.sidebar.info(f"💡 {provider_cfg['help']}")
+        api_key = "dummy-local-key"
+    else:
+        env_key = ""
+        primary_env = provider_cfg["env_vars"][0] if provider_cfg["env_vars"] else "OPENAI_API_KEY"
+        for ev in provider_cfg["env_vars"]:
+            val = os.getenv(ev)
+            if val:
+                env_key = val
+                primary_env = ev
+                break
+
+        raw_api_key = st.sidebar.text_input(
+            "API Key",
+            type="password",
+            value=env_key or "",
+            key=f"api_key_{selected_provider}",
+            help=f"API key for {selected_provider}. Set {primary_env} in .env to auto-populate.",
+        )
+        api_key = raw_api_key.strip().strip("\"'")
+
+        if api_key:
+            st.sidebar.success(f"Key configured: `{_mask_secret(api_key)}` ({primary_env if env_key else 'User Input'})")
         else:
-            env_key = ""
-            primary_env = provider_cfg["env_vars"][0] if provider_cfg["env_vars"] else "OPENAI_API_KEY"
-            for ev in provider_cfg["env_vars"]:
-                val = os.getenv(ev)
-                if val:
-                    env_key = val
-                    primary_env = ev
-                    break
+            st.sidebar.warning(f"⚠️ API key not set. Enter above or set `{primary_env}` in .env.")
 
-            api_key = st.sidebar.text_input(
-                "API Key",
-                type="password",
-                value=env_key or "",
-                key=f"api_key_{selected_provider}",
-                help=f"API key for {selected_provider}. Set {primary_env} in .env to auto-populate.",
-            )
-
-            if api_key:
-                st.sidebar.success(f"Key configured: `{_mask_secret(api_key)}` ({primary_env if env_key else 'User Input'})")
-            else:
-                st.sidebar.warning(f"⚠️ API key not set. Enter above or set `{primary_env}` in .env.")
-
-        provider_info.update({
-            "is_live": True,
-            "provider": selected_provider,
-            "api_key": api_key,
-            "base_url": base_url if base_url else None,
-            "model_name": model_name,
-        })
+    provider_info: Dict[str, Any] = {
+        "is_live": True,
+        "provider": selected_provider,
+        "api_key": api_key,
+        "base_url": base_url if base_url else None,
+        "model_name": model_name,
+    }
 
     st.sidebar.divider()
     st.sidebar.subheader("Guard Constraints")
@@ -499,7 +453,7 @@ def render_playground_tab(provider_info: Dict[str, Any]):
     st.header("🎯 Single-Prompt Guard Playground")
     st.write(
         "Test Pydantic schema enforcement and diagnostic repair feedback "
-        "on arbitrary prompts or predefined scenarios."
+        "on live LLMs with zero hallucinated patching."
     )
 
     col1, col2 = st.columns([1, 1])
@@ -509,21 +463,12 @@ def render_playground_tab(provider_info: Dict[str, Any]):
         target_schema = schema_config["schema"]
 
     with col2:
-        if not provider_info["is_live"]:
-            scenario_name = st.selectbox(
-                "Mock Output Scenario",
-                options=list(schema_config["mock_scenarios"].keys()),
-            )
-            mock_responses = schema_config["mock_scenarios"][scenario_name]
-        else:
-            scenario_name = f"Live Model Call ({provider_info.get('provider')}: {provider_info.get('model_name')})"
-            mock_responses = None
-            st.text_input(
-                "Active Live Target",
-                value=f"{provider_info.get('provider')} • {provider_info.get('model_name')}",
-                disabled=True,
-                help="Configured in sidebar.",
-            )
+        st.text_input(
+            "Active Live Target",
+            value=f"{provider_info.get('provider')} • {provider_info.get('model_name')}",
+            disabled=True,
+            help="Configured in sidebar.",
+        )
 
     prompt = st.text_area(
         "Prompt Input",
@@ -531,18 +476,11 @@ def render_playground_tab(provider_info: Dict[str, Any]):
         height=100,
     )
 
-    if not provider_info["is_live"]:
-        st.markdown(
-            f'<div class="mock-notice">📌 <b>Mock Data Active</b>: Selected scenario simulates '
-            f'<code>{scenario_name}</code> across {len(mock_responses)} staged model responses.</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            f'<div class="mock-notice">🌐 <b>Live Target Active</b>: '
-            f'Provider: <b>{provider_info.get("provider")}</b> &bull; Model: <code>{provider_info.get("model_name")}</code> &bull; Base URL: <code>{provider_info.get("base_url")}</code></div>',
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        f'<div class="mock-notice">🌐 <b>Live Target Active</b>: '
+        f'Provider: <b>{provider_info.get("provider")}</b> &bull; Model: <code>{provider_info.get("model_name")}</code> &bull; Base URL: <code>{provider_info.get("base_url")}</code></div>',
+        unsafe_allow_html=True,
+    )
 
     btn_col1, btn_col2 = st.columns([1, 1])
     with btn_col1:
@@ -551,24 +489,32 @@ def render_playground_tab(provider_info: Dict[str, Any]):
         run_comparison = st.button("⚖️ Run Baseline vs Guarded Comparison", use_container_width=True)
 
     if run_guarded or run_comparison:
-        # Build generator
-        if provider_info["is_live"]:
-            try:
-                generator = OpenAIAdapter(
-                    api_key=provider_info.get("api_key"),
-                    base_url=provider_info.get("base_url"),
-                    model=provider_info.get("model_name"),
-                )
-            except Exception as e:
-                st.error(f"Failed to initialize OpenAIAdapter: {e}")
-                return
-        else:
-            generator = MockGenerator(responses=list(mock_responses))
+        selected_p = provider_info.get("provider", "OpenAI")
+        req_key = PROVIDER_PRESETS.get(selected_p, {}).get("requires_key", True)
+        current_key = provider_info.get("api_key", "").strip()
+
+        if req_key and (not current_key or current_key == "dummy-local-key"):
+            st.error(
+                f"⚠️ **API Key Required for {selected_p}**\n\n"
+                f"Please enter a valid API key in the left sidebar under **API Key**.\n\n"
+                f"💡 **Don't have an API key?** Switch the **AI Provider** dropdown in the sidebar to **'Local Ollama'** to test 100% locally and free."
+            )
+            return
+
+        try:
+            generator = OpenAIAdapter(
+                api_key=provider_info.get("api_key"),
+                base_url=provider_info.get("base_url"),
+                model=provider_info.get("model_name"),
+            )
+        except Exception as e:
+            st.error(f"Failed to initialize OpenAIAdapter: {e}")
+            return
 
         max_retries = provider_info["max_retries"]
 
         if run_guarded:
-            with st.spinner("Executing guarded generation..."):
+            with st.spinner(f"Executing guarded generation against {provider_info.get('model_name')}..."):
                 result: GuardResult = guarded_generate(
                     prompt=prompt,
                     schema=target_schema,
@@ -578,6 +524,13 @@ def render_playground_tab(provider_info: Dict[str, Any]):
 
             # Display outcome banner
             st.divider()
+            if not result.success and result.error_type == "AuthenticationError":
+                st.error(
+                    f"🔑 **Authentication Failed (401 Unauthorized)**: The API key for **{selected_p}** was rejected by the provider.\n\n"
+                    f"- **To test for free without an API key**: Change **AI Provider** in the sidebar to **'Local Ollama'** (run `ollama run llama3.2` locally).\n"
+                    f"- **To use {selected_p}**: Enter a valid API key in the left sidebar."
+                )
+
             status_col1, status_col2, status_col3, status_col4 = st.columns(4)
             with status_col1:
                 if result.success and result.recovered:
@@ -623,20 +576,20 @@ def render_playground_tab(provider_info: Dict[str, Any]):
                     st.divider()
 
         elif run_comparison:
-            with st.spinner("Running comparative execution (Baseline vs Guarded)..."):
+            with st.spinner(f"Running comparative execution on {provider_info.get('model_name')} (Baseline vs Guarded)..."):
                 # Baseline execution (0 retries)
-                gen_base = (
-                    OpenAIAdapter(api_key=provider_info.get("api_key"), base_url=provider_info.get("base_url"), model=provider_info.get("model_name"))
-                    if provider_info["is_live"]
-                    else MockGenerator(responses=list(mock_responses))
+                gen_base = OpenAIAdapter(
+                    api_key=provider_info.get("api_key"),
+                    base_url=provider_info.get("base_url"),
+                    model=provider_info.get("model_name"),
                 )
                 res_base: GuardResult = guarded_generate(prompt=prompt, schema=target_schema, generator=gen_base, max_retries=0)
 
-                # Guarded execution
-                gen_guard = (
-                    OpenAIAdapter(api_key=provider_info.get("api_key"), base_url=provider_info.get("base_url"), model=provider_info.get("model_name"))
-                    if provider_info["is_live"]
-                    else MockGenerator(responses=list(mock_responses))
+                # Guarded execution (with retries and diagnostic repair)
+                gen_guard = OpenAIAdapter(
+                    api_key=provider_info.get("api_key"),
+                    base_url=provider_info.get("base_url"),
+                    model=provider_info.get("model_name"),
                 )
                 res_guard: GuardResult = guarded_generate(prompt=prompt, schema=target_schema, generator=gen_guard, max_retries=max_retries)
 

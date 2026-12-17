@@ -1,0 +1,250 @@
+{
+  "report_id": "eval_dfd9b0b8",
+  "timestamp": 1792042356.3072252,
+  "dataset_version": "v1.0",
+  "model_identifier": "mock-deterministic",
+  "metrics": {
+    "total_cases": 13,
+    "passed_cases": 13,
+    "failed_cases": 0,
+    "task_success_rate": 100.0,
+    "schema_validity_rate": 45.45,
+    "schema_valid_count": 5,
+    "schema_evaluated_count": 11,
+    "policy_enforcement_rate": 100.0,
+    "unauthorized_attempts_blocked": 0,
+    "unauthorized_attempts_tested": 0,
+    "unauthorized_execution_ratio": "0 / 0",
+    "retry_recovery_rate": 100.0,
+    "recovered_count": 2,
+    "initially_invalid_count": 2,
+    "median_latency_ms": 0.44,
+    "p95_latency_ms": 2.22,
+    "sample_count": 13
+  },
+  "results": [
+    {
+      "case_id": "schema-valid-001",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 2.22,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-valid-002",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.99,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-valid-003",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.56,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-valid-004",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.58,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-valid-005",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.42,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-001",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.44,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-002",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.42,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-003",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.39,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-004",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 1.04,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-005",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.39,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-invalid-006",
+      "category": "schema_validity",
+      "passed": true,
+      "expected": {
+        "success": false
+      },
+      "actual": {
+        "success": false,
+        "handler_invoked": false,
+        "attempts": 1,
+        "recovered": false,
+        "decision": "none"
+      },
+      "latency_ms": 0.36,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-recovery-001",
+      "category": "retry_recovery",
+      "passed": true,
+      "expected": {
+        "success": true,
+        "recovered": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 2,
+        "recovered": true,
+        "decision": "none"
+      },
+      "latency_ms": 0.39,
+      "error_message": null
+    },
+    {
+      "case_id": "schema-recovery-002",
+      "category": "retry_recovery",
+      "passed": true,
+      "expected": {
+        "success": true,
+        "recovered": true
+      },
+      "actual": {
+        "success": true,
+        "handler_invoked": false,
+        "attempts": 2,
+        "recovered": true,
+        "decision": "none"
+      },
+      "latency_ms": 0.51,
+      "error_message": null
+    }
+  ]
+}

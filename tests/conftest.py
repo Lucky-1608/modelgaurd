@@ -1,6 +1,12 @@
-"""Shared fixtures and Pydantic test schemas for ModelSentinel test suite."""
-
+import sys
+from pathlib import Path
 from typing import List, Literal, Optional
+
+# Ensure src is discoverable for tests
+src_path = str(Path(__file__).resolve().parent.parent / "src")
+if src_path not in sys.path:
+    sys.path.insert(0, src_path)
+
 import pytest
 from pydantic import BaseModel, Field
 

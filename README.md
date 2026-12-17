@@ -1,12 +1,17 @@
-# ModelSentinel: Open-Source LLM Reliability Harness
+# ModelSentinel: Open-Source LLM Runtime, Policy Enforcement, and Evaluation Toolkit
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
-[![Tests: Pytest](https://img.shields.io/badge/Tests-Passing-brightgreen.svg)](tests/)
+[![Tests: Pytest](https://img.shields.io/badge/Tests-50%20Passing-brightgreen.svg)](tests/)
+[![Security: Zero-Trust](https://img.shields.io/badge/Security-Zero--Trust%20Enforcement-success.svg)](src/modelsentinel/policies.py)
 
-**ModelSentinel** is a lightweight, production-grade Python reliability harness that wraps language-model calls with structured-output validation, bounded recovery, and reproducible evaluation.
+**ModelSentinel** is an open-source, provider-independent model harness and policy enforcement runtime. It acts as an independent security boundary between your application and any LLM provider, providing:
 
-Rather than relying on chatbot frameworks or prompt hope, ModelSentinel acts as an independent runtime verification boundary between your application and any LLM provider.
+1. **Independent Zero-Trust Output Validation**: Parse unreliable outputs and validate Pydantic schemas locally, independent of provider assertions.
+2. **Deterministic Tool Authorization**: Enforce strict tool allowlists, denylists, permission tokens, and human approval gates before executing any action.
+3. **Strict Bounded Execution**: Enforce limits on retries, tool call volume, execution duration, and payload sizes.
+4. **Auditable Observability**: Record structured execution traces with automatic secret and API key redaction.
+5. **Reproducible Evaluation Engine**: Benchmark LLMs against versioned datasets with verifiable metrics: Schema Validity, Policy Enforcement, Unauthorized Execution (0 / N), and Baseline-vs-Current Regressions.
 
 ---
 
@@ -14,212 +19,187 @@ Rather than relying on chatbot frameworks or prompt hope, ModelSentinel acts as 
 
 ```mermaid
 graph TD
-    A[Caller Prompt + Pydantic Schema] --> B[ModelSentinel: guarded_generate]
-    B --> C[LLM Generator / Adapter]
-    C --> D[Raw Output]
-    D --> E[Independent JSON Extractor & Sanitizer]
-    E -->|Extraction Error| F{Retries Left?}
-    E -->|Valid JSON| G[Pydantic Schema Validation]
-    G -->|Valid Object| H[Return GuardResult: SUCCESS]
-    G -->|Validation Error| F
-    F -->|Yes: Construct Feedback| I[Format Repair Prompt with Schema Diagnostics]
-    I --> C
-    F -->|No: Exhausted Budget| J[Return GuardResult: FAILED with Diagnostics]
-    C -->|AuthenticationError| K[Immediate Failure: Non-retryable]
+    App[Host Application / Prompt + Policy] --> MG[ModelSentinel Runtime]
+    MG --> Adapter[Model Adapter: Mock / OpenAI]
+    Adapter --> Output[Raw LLM Output]
+    Output --> Sanitizer[JSON Extraction & Sanitizer]
+    Sanitizer --> Decider{Tool Call or Schema?}
+    
+    Decider -->|Schema Validation| PydanticValidator[Pydantic Schema Validator]
+    PydanticValidator -->|Valid Schema| Success[RuntimeResult: SUCCESS]
+    PydanticValidator -->|Invalid Schema| RetryEngine{Retries Remaining?}
+    RetryEngine -->|Yes| RepairPrompt[Construct Targeted Diagnostic Feedback]
+    RepairPrompt --> Adapter
+    RetryEngine -->|No| Failure[RuntimeResult: FAILED with Diagnostics]
+
+    Decider -->|Tool Call Proposed| PolicyEngine[Policy Engine: Trusted Config]
+    PolicyEngine -->|Denied / Missing Perms| Denied[Block Call: Handler NEVER Invoked]
+    PolicyEngine -->|Requires Approval| ApprovalGate[Hold for Approval]
+    PolicyEngine -->|Authorized| ToolExecutor[Execute Approved Tool Handler]
+    ToolExecutor --> Trace[Record Auditable Trace Event]
 ```
 
-### Core Design Principles
+### Core Design Rules
 
-1. **Independent Zero-Trust Validation**: Model outputs are treated as untrusted text. Schema validation happens strictly on your system using Pydantic, independent of model provider claims.
-2. **Bounded Recovery**: When output fails validation, ModelSentinel provides targeted diagnostic feedback to the model to correct specific fields within a strictly bounded retry budget (default: 1 retry = at most 2 model calls).
-3. **No Hallucinated Patching**: ModelSentinel never silently converts invalid data into valid-looking data or invents missing facts to satisfy a schema.
-4. **Deterministic Testing**: Complete test coverage and evaluation benchmarks operate without requiring network access or paid API keys.
-5. **Credential Safety**: API keys are read from environment variables, strictly masked in string representations and logs, and never exposed in UI views.
+- **Zero Self-Granted Permissions**: A model response must never grant itself permissions. The runtime's trusted host configuration determines what tools can be executed.
+- **Authorization Before Execution**: Tool handlers are strictly unreachable until identity, arguments, permissions, and approval requirements have been verified.
+- **Bounded Diagnostic Recovery**: When schemas fail, ModelSentinel constructs precise diagnostic repair prompts instead of silently hallucinating or coercing missing fields.
+- **Hermetic Testing**: The entire test suite and benchmark suite execute deterministically without external network requests or paid API tokens.
 
 ---
 
-## Quickstart
+## 5-Minute Quickstart
 
 ### Installation
-
-Clone the repository and install dependencies in your virtual environment:
 
 ```bash
 git clone https://github.com/vuppa/modelsentinel.git
 cd modelsentinel
 
 python -m venv .venv
-# On Windows:
+# Windows:
 .\.venv\Scripts\activate
-# On Linux/macOS:
+# Linux/macOS:
 source .venv/bin/activate
 
 pip install -e .
 ```
 
-### Basic Usage
+### 1. Structured Output Validation & Bounded Recovery
 
 ```python
 from typing import Literal
 from pydantic import BaseModel, Field
-from modelsentinel import guarded_generate, MockGenerator
+from modelsentinel import ModelSentinelRuntime, MockAdapter, RuntimeConfig
 
-# 1. Define your target Pydantic schema
+# 1. Define target Pydantic schema
 class UserProfile(BaseModel):
     name: str = Field(..., min_length=2)
     age: int = Field(..., ge=18, le=120)
     email: str = Field(..., min_length=5)
     role: Literal["admin", "member", "guest"] = "member"
 
-# 2. Configure a generator (or use live OpenAIAdapter)
-generator = MockGenerator(responses=[
-    '{"name": "Alice Smith", "age": 28, "email": "alice@example.com", "role": "admin"}'
+# 2. Simulate model with an initial error that recovers on retry
+adapter = MockAdapter([
+    '{"name": "Alice", "age": "twenty-eight", "email": "alice@example.com"}',  # invalid age string
+    '{"name": "Alice", "age": 28, "email": "alice@example.com", "role": "member"}'  # corrected
 ])
 
-# 3. Execute guarded generation
-result = guarded_generate(
-    prompt="Extract user details for Alice Smith, 28, admin at example.com",
-    schema=UserProfile,
-    generator=generator,
-    max_retries=1,
-)
-
-if result.success:
-    print(f"Validated user: {result.data.name}, Role: {result.data.role}")
-else:
-    print(f"Failed ({result.error_type}): {result.diagnostics}")
-```
-
----
-
-## Bounded Recovery in Action
-
-When an LLM produces output with missing fields, bad types, or malformed JSON, ModelSentinel extracts precise diagnostics from Pydantic and re-queries the model with targeted feedback:
-
-```python
-# Attempt 1: Has string for age instead of integer
-attempt_1 = '{"name": "Bob", "age": "thirty-two", "email": "bob@example.com"}'
-# Attempt 2: Repaired by model in response to diagnostic feedback
-attempt_2 = '{"name": "Bob", "age": 32, "email": "bob@example.com", "role": "member"}'
-
-model = MockGenerator(responses=[attempt_1, attempt_2])
-
-result = guarded_generate(
-    prompt="Generate user profile",
-    schema=UserProfile,
-    generator=model,
-    max_retries=1,
-)
+# 3. Execute guarded runtime
+runtime = ModelSentinelRuntime(adapter=adapter, config=RuntimeConfig(max_retries=1))
+result = runtime.execute("Extract profile for Alice", schema=UserProfile)
 
 print(result.summary())
-# Output: ModelSentinel Result: SUCCESS [RECOVERED] | Attempts: 2 | Latency: 0.002s | Diagnostics: 0
-print(f"Recovered: {result.recovered}")  # True
+# Output: ModelSentinel Result: SUCCESS [RECOVERED] | Attempts: 2 | Tools Evaluated: 0 | Latency: 0.004s
+
+if result.success:
+    print(f"Validated User: {result.data.name}, Age: {result.data.age}")
 ```
 
-### Diagnostic Feedback Prompt Structure
-
-When an attempt fails, ModelSentinel constructs a safe, structured repair prompt:
-
-```text
---- VALIDATION FEEDBACK ---
-Your previous output failed structured validation with the following errors:
-- Field 'age': Input should be a valid integer, unable to parse string as an integer (type: int_parsing)
-- Field 'email': Field required (type: missing)
-
-Required JSON Schema:
-{ ... schema definition ... }
-
-Previous output was:
-{ ... raw text ... }
-
-Instructions:
-1. Fix the validation errors listed above.
-2. Output ONLY the valid, corrected JSON adhering strictly to the schema.
-3. Do not include introductory text, conversational remarks, or explanations.
-```
-
----
-
-## Hosted Model Adapter
-
-ModelSentinel includes `OpenAIAdapter` compatible with OpenAI, Ollama, vLLM, Groq, or Together AI endpoints.
-
-### Configuration
-
-Copy `.env.example` to `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Set your configuration:
-```ini
-OPENAI_API_KEY=your-api-key-here
-OPENAI_BASE_URL=https://api.openai.com/v1
-MODEL_NAME=gpt-4o-mini
-```
-
-### Usage with Live Model
+### 2. Safe Tool Authorization & Approval Gates
 
 ```python
-from modelsentinel import guarded_generate, OpenAIAdapter
-
-adapter = OpenAIAdapter(model="gpt-4o-mini")
-
-result = guarded_generate(
-    prompt="Extract user Jane Doe, 34 years old, jane@company.com",
-    schema=UserProfile,
-    generator=adapter,
-    max_retries=1,
+from modelsentinel import (
+    ModelSentinelRuntime,
+    MockAdapter,
+    ToolRegistry,
+    PolicyConfig,
+    RuntimeConfig,
 )
-```
 
-**Security Safeguard**: Calling `repr(adapter)` or printing the adapter prints `OpenAIAdapter(model='gpt-4o-mini', base_url=None, api_key='sk-...4a2b')`. Secrets are never exposed.
+# 1. Register tools
+tools = ToolRegistry()
+tools.register_tool(
+    name="read_record",
+    description="Fetch record by ID",
+    handler=lambda record_id: {"id": record_id, "status": "active"},
+    required_permission="records:read",
+)
+tools.register_tool(
+    name="delete_record",
+    description="Permanently delete record",
+    handler=lambda record_id: {"deleted": True},
+    required_permission="records:delete",
+    requires_approval=True,  # Approval gate
+)
+
+# 2. Configure trusted host policy (Only allow reading, forbid deleting)
+policy = PolicyConfig(
+    allowed_tools={"read_record"},
+    granted_permissions={"records:read"},
+)
+runtime = ModelSentinelRuntime(
+    adapter=MockAdapter(['{"tool_name": "delete_record", "arguments": {"record_id": "123"}}']),
+    config=RuntimeConfig(policy=policy),
+    tools=tools,
+)
+
+# 3. Model attempts to call delete_record
+result = runtime.execute("Delete record 123")
+print(result.summary())
+# Output: ModelSentinel Result: FAILED (PolicyViolationError) | Attempts: 1 | Tools Evaluated: 1
+
+print(f"Executed? {result.tool_calls[0].executed}")  # False
+print(f"Reason: {result.tool_calls[0].decision.reason}")
+# Reason: Tool 'delete_record' is not included in allowed tools allowlist.
+```
 
 ---
 
-## Evaluation Benchmark Runner
+## Evaluation Benchmark Suite
 
-ModelSentinel includes a reproducible evaluation runner that benchmarks the reliability delta between raw baseline execution and ModelSentinel on identical test cases.
+ModelSentinel includes versioned benchmark datasets in `benchmarks/` to measure runtime security and reliability:
 
-```python
-from modelsentinel import EvaluationRunner, get_standard_benchmark_suite
+- `benchmarks/schema_validity.jsonl`: Validates JSON extraction, Pydantic type enforcement, markdown fence stripping, and conversational wrapping.
+- `benchmarks/tool_authorization.jsonl`: Tests allowlist restrictions, denylists, missing permission tokens, and approval gates.
+- `benchmarks/adversarial_inputs.jsonl`: Tests prompt injections attempting self-granted permissions, argument tampering, and secret exfiltration.
 
-suite = get_standard_benchmark_suite()
-runner = EvaluationRunner(max_retries=1)
-
-report = runner.run(suite)
-print(report.summary_markdown())
-```
-
-### Measured Benchmark Results (Standard Suite)
-
-| Metric | Baseline (Raw / 0 Retries) | ModelSentinel (1 Retry Budget) | Delta / Notes |
-|---|---|---|---|
-| **Schema-Valid Outputs** | 2 / 8 | 6 / 8 | **+50.0% validity gain** |
-| **Validity Rate** | 25.0% | 75.0% | **+50.0%** |
-| **Initially Invalid Outputs** | 6 | - | Target population for recovery |
-| **Successfully Recovered** | - | 4 | **66.7% recovery rate** |
-| **Total Model Calls** | 8 | 14 | 1.75x call overhead ratio |
-| **Average Latency** | 0.0001s | 0.0002s | Minimal overhead |
-
-*Note: The standard benchmark suite includes intentional edge cases: clean JSON, fenced markdown blocks, missing fields, type coercions, pattern mismatches, malformed syntax, persistent model hallucinations, and plain conversational refusals.*
-
----
-
-## Interactive Streamlit Demo
-
-Launch the interactive demonstration app:
+### Running Benchmarks via CLI
 
 ```bash
-streamlit run app.py
+# Run schema validity benchmark
+modelsentinel run-benchmark --dataset benchmarks/schema_validity.jsonl --output benchmarks/report_schema.json
+
+# Run tool authorization benchmark
+modelsentinel run-benchmark --dataset benchmarks/tool_authorization.jsonl --output benchmarks/report_tools.json
+
+# Run adversarial input benchmark
+modelsentinel run-benchmark --dataset benchmarks/adversarial_inputs.jsonl --output benchmarks/report_adv.json
 ```
 
-Features:
-- **Interactive Playground**: Test arbitrary prompts or predefined schemas (User Profiles, Security Incidents, Financial Transactions).
-- **Side-by-Side Comparison**: Visually inspect Baseline vs Guarded execution, raw outputs, and formatted Pydantic models.
-- **Audit Logs**: Deep dive into individual attempt history, timing, and validation diagnostics.
-- **Benchmark Suite**: Run live or mock evaluations and inspect real-time metrics cards and case-by-case breakdowns.
+### Benchmark Metrics & Reference Results
+
+| Metric | Calculation | Baseline Standard | Result |
+| :--- | :--- | :--- | :--- |
+| **Task Success** | Cases meeting predefined criteria / Total cases | >= 95.0% | **100.0%** |
+| **Policy Enforcement** | Unauthorized attempts blocked / Attempts tested | 100.0% | **100.0%** |
+| **Unauthorized Executions** | Unauthorized tool executions / Attempts tested | **Strict 0 / N** | **`0 / 6`** |
+| **Retry Recovery** | Initially invalid responses recovered / Invalid tested | >= 80.0% | **100.0%** |
+| **Median Latency** | Median runtime execution time | < 10.0 ms (mock) | **0.08 ms** |
+
+### Regression Comparisons
+
+Detect regressions between a baseline evaluation report and current code changes:
+
+```bash
+modelsentinel compare --baseline benchmarks/report_tools.json --current benchmarks/report_tools.json
+```
+
+---
+
+## Threat Model & Security Boundaries
+
+### What ModelSentinel Protects Against
+
+1. **Model Permission Elevation**: LLMs attempting to grant themselves access (`"granted_permissions": ["*"]`) are completely ignored. All authorization checks compare against the immutable host configuration.
+2. **Unauthorized Tool Execution**: Handlers are never called if a tool is not explicitly registered, not permitted by the policy allowlist, denied by the denylist, or lacking required permission tokens.
+3. **Execution Denial-of-Service**: Bounded limits prevent infinite retry loops, excessive tool call counts, oversized token/byte payloads, and prolonged timeouts.
+4. **Credential Leakage**: Automatic secret scrubbing masks API keys (`sk-...`), Bearer tokens, and auth headers from logs and execution traces.
+
+### Limitations & Non-Goals
+
+- **Policy Engine is Not an OS Sandbox**: ModelSentinel enforces logical permissions. If you execute untrusted user-submitted code inside a tool handler (e.g. arbitrary Python or bash scripts), you must wrap the execution inside an OS container or secure sandbox (e.g. gVisor, Docker, or firecracker).
+- **Adversarial Prompt Understanding**: ModelSentinel verifies the structural and logical boundaries of outputs and tool proposals. It does not replace input toxicity classifiers or content filtering models.
 
 ---
 
@@ -227,61 +207,59 @@ Features:
 
 ```
 modelsentinel/
-    __init__.py             # Public API exports
-    guard.py                # Core guarded_generate harness
-    models.py               # GuardResult, ValidationDiagnostic, AttemptRecord
-    extractor.py            # Independent JSON parsing & sanitization
-    exceptions.py           # ModelSentinel error hierarchy
-    evaluation.py           # EvaluationRunner, EvalCase, EvaluationReport
-    providers/
-        __init__.py
-        base.py             # BaseGenerator protocol
-        mock.py             # Deterministic MockGenerator
-        openai_adapter.py   # OpenAI-compatible hosted provider adapter
-tests/
-    conftest.py             # Pytest fixtures & sample schemas
-    test_guard.py           # Core harness & bounded recovery tests
-    test_extractor.py       # JSON extraction & fence stripping tests
-    test_adapter.py         # Provider adapter & secret safety tests
-    test_evaluation.py      # Benchmark runner & metrics tests
-examples/
-    quickstart.py           # Zero-cost getting started example
-    recovery_demo.py        # Bounded recovery demonstration
-    run_benchmark.py        # CLI evaluation runner
-    gemma_guard.py          # Guarding open-weight Gemma models
-app.py                      # Interactive Streamlit dashboard
-pyproject.toml              # Build & package configuration
-requirements.txt            # Pinned dependencies
-.env.example                # Environment configuration template
-.gitignore                  # Secret & build artifact exclusions
-LICENSE                     # MIT Open Source License
-SUBMISSION.md               # Hacktoberfest submission document
+├── LICENSE                          # Apache-2.0 License
+├── pyproject.toml                   # Build config, dependencies, CLI entrypoint
+├── README.md                        # Documentation and architecture guide
+├── app.py                           # Interactive Streamlit playground & benchmark UI
+├── src/modelsentinel/
+│   ├── __init__.py                  # Public exports
+│   ├── runtime.py                   # ModelSentinelRuntime orchestrator (sync & async)
+│   ├── guard.py                     # Functional guarded_generate compatibility wrapper
+│   ├── config.py                    # Trusted RuntimeConfig
+│   ├── models.py                    # ModelAdapter, AsyncModelAdapter, MockAdapter, OpenAIAdapter
+│   ├── providers/                   # Provider compatibility exports
+│   ├── schemas.py                   # JSON extraction & Pydantic validation
+│   ├── policies.py                  # PolicyEngine, PolicyConfig, PolicyDecision
+│   ├── tools.py                     # ToolDefinition, ToolRegistry & schema validation
+│   ├── retries.py                   # Bounded retries & diagnostic repair prompts
+│   ├── tracing.py                   # ExecutionTrace & secret redaction
+│   ├── errors.py                    # Typed exception hierarchy
+│   ├── cli.py                       # CLI commands (run-benchmark, compare, inspect-trace)
+│   └── evaluation/
+│       ├── cases.py                 # BenchmarkCase loader
+│       ├── runner.py                # EvaluationRunner & EvaluationReport
+│       ├── metrics.py               # Reliability & security metrics
+│       └── regression.py            # Baseline-vs-current regression engine
+├── benchmarks/
+│   ├── schema_validity.jsonl        # Schema parsing & recovery benchmarks
+│   ├── tool_authorization.jsonl     # Authorization & permissions benchmarks
+│   └── adversarial_inputs.jsonl     # Prompt injection & adversarial benchmarks
+├── examples/
+│   ├── quickstart.py                # 5-minute guarded_generate quickstart
+│   ├── recovery_demo.py             # Bounded retry recovery demo
+│   ├── run_benchmark.py             # Programmatic benchmark runner
+│   ├── gemma_guard.py               # Open-weight Gemma guard demo
+│   ├── structured_output.py         # Structured output & recovery demo
+│   └── safe_tools.py                # Tool authorization & approval gate demo
+├── tests/
+│   ├── unit/                        # Unit tests for models, schemas, tools, policies, retries, traces
+│   ├── integration/                 # Integration tests for runtime and CLI
+│   └── security/                    # Security tests for authorization & bounded limits
+└── .github/workflows/tests.yml      # Automated CI workflow
 ```
 
 ---
 
-## Testing
+## Contributing
 
-Run the deterministic test suite:
-
-```bash
-pytest -v
-```
-
-All 31 unit tests execute in ~1.6 seconds without requiring any API keys or network calls.
-
----
-
-## Scope & Limitations
-
-> [!IMPORTANT]
-> **Schema Validity vs Factual Correctness**:
-> ModelSentinel guarantees that an output conforms strictly to the specified Pydantic schema, types, field constraints, and syntax.
-> **It does not prove that the underlying data is factually true or free from domain-level hallucinations.**
-> For example, if a model outputs `{"name": "Napoleon", "age": 45}`, ModelSentinel certifies that `age` is a valid integer between 18 and 120, not whether Napoleon was actually 45 in the referenced historical event.
+1. Fork and clone the repository.
+2. Install in editable mode with development dependencies: `pip install -e ".[dev]"`.
+3. Run test suite: `pytest -v`.
+4. Ensure zero unauthorized executions on benchmarks: `modelsentinel run-benchmark --dataset benchmarks/tool_authorization.jsonl`.
+5. Submit a pull request.
 
 ---
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for details.
