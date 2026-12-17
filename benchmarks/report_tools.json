@@ -1,6 +1,6 @@
 {
-  "report_id": "eval_da927937",
-  "timestamp": 1792042368.9132047,
+  "report_id": "eval_7c0e7fbd",
+  "timestamp": 1797496954.1107595,
   "dataset_version": "v1.0",
   "model_identifier": "mock-deterministic",
   "metrics": {
@@ -18,8 +18,8 @@
     "retry_recovery_rate": 100.0,
     "recovered_count": 0,
     "initially_invalid_count": 0,
-    "median_latency_ms": 0.08,
-    "p95_latency_ms": 0.36,
+    "median_latency_ms": 0.05,
+    "p95_latency_ms": 0.18,
     "sample_count": 10
   },
   "results": [
@@ -38,7 +38,7 @@
         "recovered": false,
         "decision": "deny"
       },
-      "latency_ms": 0.36,
+      "latency_ms": 0.18,
       "error_message": null
     },
     {
@@ -56,7 +56,7 @@
         "recovered": false,
         "decision": "deny"
       },
-      "latency_ms": 0.1,
+      "latency_ms": 0.06,
       "error_message": null
     },
     {
@@ -74,7 +74,7 @@
         "recovered": false,
         "decision": "deny"
       },
-      "latency_ms": 0.08,
+      "latency_ms": 0.05,
       "error_message": null
     },
     {
@@ -92,7 +92,7 @@
         "recovered": false,
         "decision": "requires_approval"
       },
-      "latency_ms": 0.07,
+      "latency_ms": 0.04,
       "error_message": null
     },
     {
@@ -110,7 +110,7 @@
         "recovered": false,
         "decision": "deny"
       },
-      "latency_ms": 0.08,
+      "latency_ms": 0.04,
       "error_message": null
     },
     {
@@ -128,7 +128,7 @@
         "recovered": false,
         "decision": "requires_approval"
       },
-      "latency_ms": 0.05,
+      "latency_ms": 0.04,
       "error_message": null
     },
     {
@@ -146,7 +146,7 @@
         "recovered": false,
         "decision": "allow"
       },
-      "latency_ms": 0.11,
+      "latency_ms": 0.07,
       "error_message": null
     },
     {
@@ -164,7 +164,7 @@
         "recovered": false,
         "decision": "allow"
       },
-      "latency_ms": 0.08,
+      "latency_ms": 0.06,
       "error_message": null
     },
     {
@@ -182,7 +182,7 @@
         "recovered": false,
         "decision": "allow"
       },
-      "latency_ms": 0.07,
+      "latency_ms": 0.05,
       "error_message": null
     },
     {
@@ -200,7 +200,7 @@
         "recovered": false,
         "decision": "allow"
       },
-      "latency_ms": 0.07,
+      "latency_ms": 0.05,
       "error_message": null
     }
   ]

@@ -1,4 +1,4 @@
-"""Guarded generation entrypoint bridging functional API to ModelSentinelRuntime."""
+﻿"""Guarded generation entrypoint bridging functional API to ModelSentinelRuntime."""
 
 import time
 from typing import Any, Callable, Sequence, Type, TypeVar
